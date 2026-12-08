@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>RC al Front</title>
-<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Pantalla de color viu amb paraules enormes, compte enrere i resum de punts.">
+<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació i rànquing de jugadors.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -43,6 +43,16 @@ border:3px solid var(--line);border-radius:18px;padding:16px 18px;min-height:76p
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:3px solid var(--line);background:transparent;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:800}
 .chip[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.who{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:22px}
+.who input{font:inherit;font-size:18px;font-weight:600;border:3px solid var(--line);border-radius:14px;padding:12px 14px;min-height:52px;background:var(--card);color:inherit}
+.rank{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:26px}
+.rank ol{margin:8px 0 0;padding:0;list-style:none;counter-reset:r}
+.rank li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--fg) 15%,transparent);counter-increment:r}
+.rank li::before{content:counter(r);font-family:"Archivo Black"}
+.rank li:first-child{font-size:20px}
+.rank b{font-family:"Archivo Black";font-weight:400;font-size:20px;text-align:right;white-space:nowrap}
+.rank .w{overflow-wrap:anywhere}.rank small{opacity:.65;font-size:13px;margin-left:6px}
+.rank button{margin-top:12px;background:transparent;border:2px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:800}
 .how{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:26px}
 .how ol{margin:6px 0 0;padding-left:20px}.how li{margin:4px 0}
 details{margin-top:18px;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:14px 18px}
@@ -58,19 +68,21 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
 #game.ok{background:var(--ok)}#game.pass{background:var(--pass)}#game.end{background:var(--ink);color:var(--paper)}
 .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-weight:800;font-size:18px;gap:10px}
 .bar button{background:rgba(0,0,0,.15);border:0;border-radius:999px;padding:8px 14px;min-height:44px;font-weight:800}
-#time{font-family:"Archivo Black";font-size:30px}
+#time{font-family:"Archivo Black";font-size:30px;font-variant-numeric:tabular-nums}
+#time.hurry{background:var(--ink);color:var(--paper);border-radius:999px;padding:0 14px;animation:beat 1s infinite}
+@keyframes beat{50%{transform:scale(1.15)}}
 #stage{flex:1;display:grid;place-items:center;text-align:center;padding:0 4vw;position:relative}
 #word{font-size:clamp(40px,min(15vw,22vh),180px);letter-spacing:-.02em;overflow-wrap:anywhere;hyphens:auto}
 #sub{font-weight:800;font-size:clamp(16px,3.4vh,24px);margin-top:12px;opacity:.85}
 .pads{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr}
 .pads button{background:transparent;border:0}
 .hint{display:flex;justify-content:space-between;padding:8px 16px 14px;font-weight:800;font-size:15px;opacity:.8}
-#game.end .pads,#game.end .hint{display:none}
+#game.end .pads,#game.end .hint,#game.end #stage>div:first-child{display:none}
 #res{display:none;position:absolute;inset:0;overflow:auto;padding:18px 18px 30px;text-align:left}
 #game.end #res{display:block}
 #res .score{font-family:"Archivo Black";font-size:clamp(64px,20vw,140px);line-height:1;color:var(--red)}
 #res ul{list-style:none;padding:0;margin:14px 0;columns:2 220px;column-gap:24px}
-#res li{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.15);font-weight:600;break-inside:avoid}
+#res li{padding:9px 0;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.15);font-weight:600;break-inside:avoid}
 #res li.y::before{content:"✓ ";color:var(--ok);font-weight:800}
 #res li.p{opacity:.55}#res li.p::before{content:"→ ";color:var(--pass)}
 .act{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
@@ -78,7 +90,7 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
 .act button.ghost{background:transparent;color:var(--paper);border:3px solid var(--paper)}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
 .pop{animation:pop .22s ease-out}
-@media(prefers-reduced-motion:reduce){.pop{animation:none}.cat{transition:none}}
+@media(prefers-reduced-motion:reduce){.pop,#time.hurry{animation:none}.cat{transition:none}}
 </style>
 </head>
 <body>
@@ -91,6 +103,10 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
     <span class="stamp">Sopar d'empresa</span>
   </div>
 
+  <label class="who"><span class="lbl" style="margin:0">Qui juga ara?</span>
+    <input id="player" list="team" autocomplete="off" placeholder="Escriu el teu nom">
+    <datalist id="team"></datalist></label>
+  <div class="lbl"></div>
   <div class="cats" id="cats"></div>
 
   <div class="lbl">Temps per ronda</div>
@@ -99,13 +115,16 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
   <div class="lbl">Control</div>
   <div class="row" id="ctrl"></div>
 
+  <section class="rank" id="rank"></section>
+
   <div class="how">
     <b>Com es juga</b>
     <ol>
       <li>Posa't el mòbil al front, en horitzontal, amb la pantalla mirant als companys.</li>
       <li>Ells et donen pistes sense dir la paraula. Mímica, cançons, imitacions dels jefes… tot val.</li>
-      <li><b>Encert:</b> toca la meitat dreta de la pantalla (o inclina el mòbil cap avall).<br><b>Passar:</b> toca la meitat esquerra (o inclina'l cap amunt).</li>
-      <li>Quan s'acaba el temps surt la llista: qui fa més punts paga el cafè.</li>
+      <li><b>Encert:</b> inclina el mòbil cap avall (o toca la meitat dreta).<br><b>Passar:</b> inclina'l cap amunt (o toca la meitat esquerra).</li>
+      <li>Quan s'acaba el temps surt la llista. Si alguna paraula s'ha marcat malament, toca-la per canviar-la.</li>
+      <li>Cada ronda entra al rànquing de la nit d'aquest mòbil. Qui quedi últim paga el cafè.</li>
     </ol>
     <p class="mini">La inclinació només funciona si obres el joc en una pestanya del navegador del mòbil; dins del visor de Claude el telèfon no deixa llegir el moviment, i llavors es juga tocant.</p>
   </div>
@@ -124,7 +143,7 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
     <div class="pads"><button id="padPass" aria-label="Passar"></button><button id="padOk" aria-label="Encert"></button></div>
     <div id="res"></div>
   </div>
-  <div class="hint"><span>← Passa</span><span>Encert →</span></div>
+  <div class="hint" id="hint"><span>← Passa</span><span>Encert →</span></div>
 </section>
 
 <script>
@@ -139,7 +158,7 @@ const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-let dur=store.get("rc.dur",60), ctrl=store.get("rc.ctrl","tap");
+let dur=store.get("rc.dur",60), ctrl=store.get("rc.ctrl","tilt");
 const own=$("#own"); own.value=store.get("rc.own","");
 const ownWords=()=>own.value.split("\n").map(s=>s.trim()).filter(Boolean);
 
@@ -158,6 +177,26 @@ function chips(el,opts,cur,cb){
 }
 chips($("#times"),[[30,"30 s"],[60,"60 s"],[90,"90 s"],[120,"2 min"]],dur,v=>{dur=+v;store.set("rc.dur",dur)});
 chips($("#ctrl"),[["tap","Tocant la pantalla"],["tilt","Inclinant el mòbil"],["tiltInv","Inclinació invertida"]],ctrl,v=>{ctrl=v;store.set("rc.ctrl",ctrl)});
+
+/* jugador i rànquing */
+const TEAM=["Humbi","Rubio","Cris","Ivan","Maria","Mònica","Clàudia","Ester","Paula","Ingrid","Peixo","Laia","Serra","Claudi"];
+$("#team").innerHTML=TEAM.map(n=>`<option value="${esc(n)}">`).join("");
+const pl=$("#player");pl.value=store.get("rc.player","");
+pl.addEventListener("input",()=>store.set("rc.player",pl.value.trim()));
+let rank=store.get("rc.rank",[]);if(!Array.isArray(rank))rank=[];
+let wipeArmed=false;
+function drawRank(){
+  const top=[...rank].sort((a,b)=>b.p-a.p||a.t-b.t).slice(0,10);
+  $("#rank").innerHTML=`<b>Rànquing de la nit</b>`+(top.length?`<ol>${top.map(r=>`<li><span class="w">${esc(r.n)}<small>${r.d}s</small></span><b>${r.p}</b></li>`).join("")}</ol>
+  <button id="wipe">${wipeArmed?"Segur? Toca per esborrar-lo":"Esborrar rànquing"}</button>`:`<p class="mini" style="margin:6px 0 0">Encara no ha jugat ningú. Escriu el teu nom i comença!</p>`);
+  const w=$("#wipe");if(w)w.onclick=()=>{if(wipeArmed){rank=[];store.set("rc.rank",rank);wipeArmed=false}else{wipeArmed=true;setTimeout(()=>{wipeArmed=false;drawRank()},4000)}drawRank()};
+}
+drawRank();
+
+/* pantalla sempre encesa durant la partida */
+let lock=null;
+async function wake(on){try{if(on&&navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>lock=null)}else if(!on&&lock){await lock.release();lock=null}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&st)wake(true)});
 
 /* so */
 let ac;
@@ -181,10 +220,12 @@ async function start(cat){
   if(ctrl!=="tap"&&typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission){
     try{await DeviceOrientationEvent.requestPermission()}catch(e){}
   }
+  wake(true);
   try{await G.requestFullscreen?.()}catch(e){}
   try{await screen.orientation?.lock?.("landscape")}catch(e){}
   st={cat,deck:deck(cat.w),i:0,log:[],left:dur,phase:"count",armed:false,since:0,gotTilt:false};
-  G.className="on";$("#pts").textContent="0 punts";$("#time").textContent=dur;$("#res").innerHTML="";
+  G.className="on";$("#pts").textContent="0 punts";$("#time").textContent=dur;$("#time").className="";
+  $("#hint").innerHTML=ctrl==="tap"?"<span>← Passa</span><span>Encert →</span>":"<span>↑ Amunt: passa</span><span>↓ Avall: encert</span>";$("#res").innerHTML="";
   const tip=ctrl==="tap"?"Comencem en 3":"Mòbil recte al front";
   let n=3;show("Al front!",tip);beep(520);
   st.cd=setInterval(()=>{n--;if(n>0){show(String(n),ctrl==="tap"?"":"Avall encert · amunt passa");beep(520)}else{clearInterval(st.cd);go()}},900);
@@ -192,7 +233,7 @@ async function start(cat){
 function go(){
   st.phase="play";st.armed=ctrl==="tap";beep(880,.25);next();
   if(ctrl!=="tap")setTimeout(()=>{if(st&&st.phase==="play"&&!st.gotTilt)S.textContent="Aquest mòbil no envia la inclinació: toca la pantalla"},2000);
-  st.tick=setInterval(()=>{st.left--;$("#time").textContent=st.left;if(st.left<=5&&st.left>0)beep(1000,.06,"square",.12);if(st.left<=0)finish()},1000);
+  st.tick=setInterval(()=>{st.left--;$("#time").textContent=st.left;if(st.left<=10)$("#time").className="hurry";if(st.left<=5&&st.left>0)beep(1000,.06,"square",.12);if(st.left<=0)finish()},1000);
 }
 function next(){
   if(st.i>=st.deck.length){st.deck=st.deck.concat(deck(st.cat.w))}
@@ -207,17 +248,25 @@ function mark(ok){
   st.lock=true;setTimeout(()=>{if(!st||st.phase!=="play")return;st.lock=false;G.className="on";next()},700);
 }
 function finish(){
-  clearInterval(st.tick);st.phase="end";beep(330,.5,"triangle",.3);buzz(300);
+  clearInterval(st.tick);st.phase="end";beep(330,.5,"triangle",.3);buzz(300);$("#time").className="";
   G.className="on end";
-  const pts=st.log.filter(x=>x.ok).length;
+  st.entry={n:pl.value.trim()||"Anònim",p:0,d:dur,t:Date.now()};rank.push(st.entry);
+  drawRes();
+}
+function drawRes(){
+  const pts=st.log.filter(x=>x.ok).length;st.entry.p=pts;store.set("rc.rank",rank);drawRank();
+  $("#pts").textContent=pts+(pts===1?" punt":" punts");
   const msg=pts>=12?"Worker of the month, sense discussió.":pts>=8?"Molt bé! Això és Making Things Happen.":pts>=4?"Correcte. Avui pagues el cafè?":"Necessites un briefing millor…";
-  $("#res").innerHTML=`<div class="score">${pts}</div><h2 style="font-size:clamp(24px,5vw,36px)">${esc(msg)}</h2>
-  <ul>${st.log.map(x=>`<li class="${x.ok?"y":"p"}">${esc(x.w)}</li>`).join("")||"<li>Cap paraula. Ningú t'ha ajudat?</li>"}</ul>
-  <div class="act"><button id="again">Una altra ronda</button><button class="ghost" id="back">Tornar al menú</button></div>`;
-  $("#again").onclick=()=>start(st.cat);$("#back").onclick=quit;
+  const pos=[...rank].sort((a,b)=>b.p-a.p||a.t-b.t).indexOf(st.entry)+1;
+  $("#res").innerHTML=`<div class="score">${pts}</div><h2 style="font-size:clamp(24px,5vw,36px)">${esc(st.entry.n)}: ${esc(msg)}</h2>
+  <p class="mini" style="margin:6px 0 0">${pos}a posició de ${rank.length} al rànquing. Toca una paraula si s'ha marcat malament.</p>
+  <ul>${st.log.map((x,k)=>`<li class="${x.ok?"y":"p"}" data-k="${k}">${esc(x.w)}</li>`).join("")||"<li>Cap paraula. Ningú t'ha ajudat?</li>"}</ul>
+  <div class="act"><button id="again">Següent jugador</button><button class="ghost" id="back">Tornar al menú</button></div>`;
+  $("#res ul").onclick=e=>{const li=e.target.closest("li[data-k]");if(!li)return;const x=st.log[+li.dataset.k];x.ok=!x.ok;drawRes()};
+  $("#again").onclick=()=>{quit();pl.value="";store.set("rc.player","");pl.focus()};$("#back").onclick=quit;
 }
 function quit(){
-  if(st){clearInterval(st.tick);clearInterval(st.cd)}st=null;G.className="";
+  if(st){clearInterval(st.tick);clearInterval(st.cd)}st=null;G.className="";wake(false);
   try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
   CATS=cats();
 }
