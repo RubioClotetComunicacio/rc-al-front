@@ -95,6 +95,12 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
 #game.end .pads,#game.end .hint,#game.end #stage>div:first-child{display:none}
 #res{display:none;position:absolute;inset:0;overflow:auto;padding:18px 18px 30px;text-align:left}
 #game.end #res{display:block}
+#pause{position:absolute;inset:0;z-index:3;display:none;place-items:center;text-align:center;background:var(--ink);color:var(--paper);border:0;width:100%;padding:20px}
+#game.paused #pause{display:grid}
+#game.end #pz{display:none}
+#pause .big{font-size:clamp(40px,12vw,96px)}
+.rec{display:inline-block;background:var(--pass);color:var(--ink);border-radius:999px;padding:6px 16px;font-weight:800;margin-bottom:10px;transform:rotate(-3deg)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:9;width:100%;height:100%}
 #res .score{font-family:"Archivo Black";font-size:clamp(64px,20vw,140px);line-height:1;color:var(--red)}
 #res ul{list-style:none;padding:0;margin:14px 0;columns:2 220px;column-gap:24px}
 #res li{padding:9px 0;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.15);font-weight:600;break-inside:avoid}
@@ -129,6 +135,9 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
 
   <div class="lbl">Control</div>
   <div class="row" id="ctrl"></div>
+
+  <div class="lbl">So</div>
+  <div class="row" id="snd"></div>
 
   <section class="inst" id="inst">
     <h2>Instal·la-la com una app</h2>
@@ -170,14 +179,16 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
 </main>
 
 <section id="game" aria-live="polite">
-  <div class="bar"><button id="quit">✕ Sortir</button><span id="time">60</span><span id="pts">0 punts</span></div>
+  <div class="bar"><span class="row"><button id="quit">✕ Sortir</button><button id="pz" aria-label="Pausa">❚❚</button></span><span id="time">60</span><span id="pts">0 punts</span></div>
   <div id="stage">
     <div><div class="big" id="word">Preparats?</div><div id="sub"></div></div>
     <div class="pads"><button id="padPass" aria-label="Passar"></button><button id="padOk" aria-label="Encert"></button></div>
     <div id="res"></div>
+    <button id="pause"><span><span class="big">Pausa</span><br><b>Toca per continuar</b></span></button>
   </div>
   <div class="hint" id="hint"><span>← Passa</span><span>Encert →</span></div>
 </section>
+<canvas id="fx" aria-hidden="true"></canvas>
 
 <script>
 {
@@ -245,8 +256,9 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 }
 
 /* so */
-let ac;
-function beep(f,len=.12,type="sine",vol=.25){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+len)}catch(e){}}
+let ac,sound=store.get("rc.sound","on");
+chips($("#snd"),[["on","Amb so"],["off","Sense so"]],sound,v=>{sound=v;store.set("rc.sound",v)});
+function beep(f,len=.12,type="sine",vol=.25){if(sound==="off")return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+len)}catch(e){}}
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 
 /* barreja sense repetir durant la nit */
@@ -272,31 +284,36 @@ async function start(cat){
   st={cat,deck:deck(cat.w),i:0,log:[],left:dur,phase:"count",armed:false,since:0,gotTilt:false};
   G.className="on";$("#pts").textContent="0 punts";$("#time").textContent=dur;$("#time").className="";
   $("#hint").innerHTML=ctrl==="tap"?"<span>← Passa</span><span>Encert →</span>":"<span>↑ Amunt: passa</span><span>↓ Avall: encert</span>";$("#res").innerHTML="";
-  const tip=ctrl==="tap"?"Comencem en 3":"Mòbil recte al front";
+  const portrait=innerHeight>innerWidth;
+  const tip=portrait?"Gira el mòbil en horitzontal":ctrl==="tap"?"Comencem en 3":"Mòbil recte al front";
   let n=3;show("Al front!",tip);beep(520);
   st.cd=setInterval(()=>{n--;if(n>0){show(String(n),ctrl==="tap"?"":"Avall encert · amunt passa");beep(520)}else{clearInterval(st.cd);go()}},900);
 }
 function go(){
   st.phase="play";st.armed=ctrl==="tap";beep(880,.25);next();
   if(ctrl!=="tap")setTimeout(()=>{if(st&&st.phase==="play"&&!st.gotTilt)S.textContent="Aquest mòbil no envia la inclinació: toca la pantalla"},2000);
-  st.tick=setInterval(()=>{st.left--;$("#time").textContent=st.left;if(st.left<=10)$("#time").className="hurry";if(st.left<=5&&st.left>0)beep(1000,.06,"square",.12);if(st.left<=0)finish()},1000);
+  st.tick=setInterval(()=>{if(st.paused)return;st.left--;if(st.left<=3&&st.left>0)buzz(80);$("#time").textContent=st.left;if(st.left<=10)$("#time").className="hurry";if(st.left<=5&&st.left>0)beep(1000,.06,"square",.12);if(st.left<=0)finish()},1000);
 }
 function next(){
   if(st.i>=st.deck.length){st.deck=st.deck.concat(deck(st.cat.w))}
   show(st.deck[st.i],"");
 }
 function mark(ok){
-  if(!st||st.phase!=="play"||st.lock)return;
+  if(!st||st.phase!=="play"||st.lock||st.paused)return;
   const w=st.deck[st.i];st.log.push({w,ok});used.add(w);store.set("rc.used",[...used]);st.i++;
   const pts=st.log.filter(x=>x.ok).length;$("#pts").textContent=pts+(pts===1?" punt":" punts");
   G.className="on "+(ok?"ok":"pass");show(ok?"Encert!":"Passa",w);
   ok?(beep(660,.09),setTimeout(()=>beep(990,.14),90),buzz(60)):(beep(220,.2,"sawtooth",.15),buzz([30,40,30]));
-  st.lock=true;setTimeout(()=>{if(!st||st.phase!=="play")return;st.lock=false;G.className="on";next()},700);
+  st.lock=true;setTimeout(()=>{if(!st||st.phase!=="play")return;st.lock=false;G.classList.remove("ok","pass");next()},700);
 }
 function finish(){
   clearInterval(st.tick);st.phase="end";beep(330,.5,"triangle",.3);buzz(300);$("#time").className="";
   G.className="on end";
+  const best=rank.reduce((m,r)=>Math.max(m,r.p),0),had=rank.length>0;
   st.entry={n:pl.value.trim()||"Anònim",p:0,d:dur,t:Date.now()};rank.push(st.entry);
+  const pts=st.log.filter(x=>x.ok).length;
+  st.record=pts>0&&(!had||pts>best);
+  if(st.record){confetti();setTimeout(()=>{beep(784,.12);setTimeout(()=>beep(1047,.3),130)},500)}
   drawRes();
 }
 function drawRes(){
@@ -304,7 +321,7 @@ function drawRes(){
   $("#pts").textContent=pts+(pts===1?" punt":" punts");
   const msg=pts>=12?"Worker of the month, sense discussió.":pts>=8?"Molt bé! Això és Making Things Happen.":pts>=4?"Correcte. Avui pagues el cafè?":"Necessites un briefing millor…";
   const pos=[...rank].sort((a,b)=>b.p-a.p||a.t-b.t).indexOf(st.entry)+1;
-  $("#res").innerHTML=`<div class="score">${pts}</div><h2 style="font-size:clamp(24px,5vw,36px)">${esc(st.entry.n)}: ${esc(msg)}</h2>
+  $("#res").innerHTML=`${st.record?`<span class="rec">Nou rècord de la nit!</span>`:""}<div class="score">${pts}</div><h2 style="font-size:clamp(24px,5vw,36px)">${esc(st.entry.n)}: ${esc(msg)}</h2>
   <p class="mini" style="margin:6px 0 0">${pos}a posició de ${rank.length} al rànquing. Toca una paraula si s'ha marcat malament.</p>
   <ul>${st.log.map((x,k)=>`<li class="${x.ok?"y":"p"}" data-k="${k}">${esc(x.w)}</li>`).join("")||"<li>Cap paraula. Ningú t'ha ajudat?</li>"}</ul>
   <div class="act"><button id="again">Següent jugador</button><button class="ghost" id="back">Tornar al menú</button></div>`;
@@ -312,7 +329,7 @@ function drawRes(){
   $("#again").onclick=()=>{quit();pl.value="";store.set("rc.player","");pl.focus()};$("#back").onclick=quit;
 }
 function quit(){
-  if(st){clearInterval(st.tick);clearInterval(st.cd)}st=null;G.className="";wake(false);
+  if(st){clearInterval(st.tick);clearInterval(st.cd)}st=null;G.className="";fxStop();wake(false);
   try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
   CATS=cats();
 }
@@ -336,6 +353,30 @@ function onTilt(e){
   if(now-st.since>=HOLD){st.armed=false;st.since=0;mark(z<0)}
 }
 window.addEventListener("deviceorientation",onTilt);
+
+/* pausa: botó i automàtica si el mòbil es bloqueja o es canvia d'app */
+function pause(on){
+  if(!st||st.phase!=="play")return;
+  st.paused=on;G.classList.toggle("paused",on);
+  if(!on){st.armed=ctrl==="tap";st.since=0}
+}
+$("#pz").addEventListener("click",()=>pause(true));
+$("#pause").addEventListener("click",()=>pause(false));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")pause(true)});
+
+/* confeti per als rècords */
+const fx=$("#fx"),fc=fx.getContext("2d");let parts=[],raf=0;
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const W=fx.width=innerWidth,H=fx.height=innerHeight,cols=["#ff3b2f","#ffc400","#17c964","#fff7f2"];
+  parts=Array.from({length:140},()=>({x:W/2,y:H*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*13-4,s:6+Math.random()*7,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[Math.random()*4|0]}));
+  cancelAnimationFrame(raf);
+  const step=()=>{fc.clearRect(0,0,W,H);parts=parts.filter(p=>p.y<H+20);
+    for(const p of parts){p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;fc.save();fc.translate(p.x,p.y);fc.rotate(p.r);fc.fillStyle=p.c;fc.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);fc.restore()}
+    if(parts.length)raf=requestAnimationFrame(step);else fc.clearRect(0,0,W,H)};
+  step();
+}
+function fxStop(){cancelAnimationFrame(raf);parts=[];fc.clearRect(0,0,fx.width,fx.height)}
 }
 </script>
 </body>
