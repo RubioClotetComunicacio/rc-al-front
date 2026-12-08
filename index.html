@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>RC al Front</title>
-<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació i rànquing de jugadors. Es pot instal·lar a la pantalla d'inici com una app.">
+<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació, rànquing de jugadors i mode per equips amb marcador. Es pot instal·lar a la pantalla d'inici com una app.">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ff3b2f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -68,6 +68,18 @@ border:3px solid var(--line);border-radius:18px;padding:16px 18px;min-height:76p
 .inst .k{display:inline-block;border:2px solid currentColor;border-radius:8px;padding:0 6px;font-weight:800;white-space:nowrap}
 .inst button{margin-top:12px;background:var(--bg);color:var(--fg);border:0;border-radius:999px;padding:12px 20px;min-height:48px;font-weight:800;font-size:17px}
 .inst[hidden]{display:none}
+.tm{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:14px}
+.tm[hidden]{display:none}
+.tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0}
+.tr input{font:inherit;font-weight:800;font-size:17px;border:2px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;background:transparent;color:inherit;width:100%}
+.tr .sc{font-family:"Archivo Black";font-size:24px;min-width:2ch;text-align:right}
+.tr button{border:2px solid var(--line);background:transparent;border-radius:999px;min-width:44px;min-height:44px;font-weight:800;padding:0 10px}
+.tr button.turn[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.tmb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tmb button{border:2px solid var(--line);background:transparent;border-radius:999px;padding:8px 14px;min-height:44px;font-weight:800}
+.board{margin:14px 0;padding:14px 16px;border:2px solid rgba(255,255,255,.25);border-radius:14px}
+.board div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-weight:800;font-size:18px}
+.board .lead{color:var(--pass)}.board .now{color:var(--red)}
 .how{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:26px}
 .how ol{margin:6px 0 0;padding-left:20px}.how li{margin:4px 0}
 details{margin-top:18px;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:14px 18px}
@@ -124,7 +136,11 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
     <span class="stamp">Sopar d'empresa</span>
   </div>
 
-  <label class="who"><span class="lbl" style="margin:0">Qui juga ara?</span>
+  <div class="lbl">Mode de joc</div>
+  <div class="row" id="mode"></div>
+  <section class="tm" id="tm" hidden></section>
+
+  <label class="who"><span class="lbl" style="margin:0" id="whoL">Qui juga ara?</span>
     <input id="player" list="team" autocomplete="off" placeholder="Escriu el teu nom">
     <datalist id="team"></datalist></label>
   <div class="lbl"></div>
@@ -195,8 +211,8 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
 const D={
  equip:{t:"L'equip",d:"Els de casa, jefes inclosos",w:["Humbi","Rubio","Cris","Ivan","Maria","Mònica","Clàudia","Ester","Paula","Ingrid","Peixo (Aleix)","Laia","Serra","Claudi","Becari","Worker of the month"]},
  clients:{t:"Clients",d:"Els que ens paguen les factures",w:["Fitness Vic","RVJA","Bertran Codina","Innova Consulting","Cugat Mèdia","Samsó","Risart","Eix Prevenció","Segure Classic","Antonio Lobito","Civia","Carvan","Tres C","Casa Mas","Talents Cuina","Casa Gispert","Bagel","Prefabricats Arumí","Flaix FM","Pilarín Bayés","Patufet","9GEN","Mazoni","CBG","Masalo","Milos","Salgot"]},
- casa:{t:"La casa RC",d:"Projectes, mítics i coses nostres",w:["Premis Innovacat","Making Things Happen","RCEVENTS","Toros de Veritat","Vic Ciutat de Bici","Sopar d'empresa","SAVE THE DATA","SLICE","Trends","Warning","Tatiki","RC Day","Pebre","Festa dels serveis","Venus parint un panetone"]},
- feina:{t:"El dia a dia",d:"Eines, xarxes i reunions",w:["Asana","Loomly","Instagram","Squarespace","Shopify","Newsletter","Briefing","Reel","Videolitzar imatges","Algoritme","Shooting","Aftermovie","Reunió","Cafè","Feedback","Copy","Logo","Brainstorming","Dron","Patrocinador","Tipografia"]}
+ casa:{t:"La casa RC",d:"Projectes, mítics i coses nostres",w:["Premis Innovacat","Making Things Happen","RCEVENTS","Toros de Veritat","Vic Ciutat de Bici","Sopar d'empresa","SAVE THE DATA","SLICE","Trends","Warning","Tatiki","RC Day","Pebre","Festa dels serveis","Venus parint un panetone","Persona piles","Vermut","Piti","Ron"]},
+ feina:{t:"El dia a dia",d:"Eines, xarxes i reunions",w:["Asana","Loomly","Instagram","Squarespace","Shopify","Newsletter","Briefing","Reel","Videolitzar imatges","Algoritme","Shooting","Aftermovie","Reunió","Cafè","Feedback","Copy","Logo","Brainstorming","Dron","Patrocinador","Tipografia","Nevera","Ordinador","Influencer","Home office","Magnific"]}
 };
 const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -208,7 +224,8 @@ const ownWords=()=>own.value.split("\n").map(s=>s.trim()).filter(Boolean);
 
 function cats(){
   const all={k:"all",t:"RC al Front",w:[...new Set([...Object.values(D).flatMap(v=>v.w),...ownWords()])]};
-  $("#cats").innerHTML=`<button class="cat play" data-k="all"><span><b>Jugar</b><small>Equip, clients, projectes i el dia a dia, tot barrejat</small></span><span class="n">${all.w.length}</span></button>`;
+  const turnTxt=typeof T!=="undefined"&&T.on?"Torn de: "+esc(tName(T.turn)):"Equip, clients, projectes i el dia a dia, tot barrejat";
+  $("#cats").innerHTML=`<button class="cat play" data-k="all"><span><b>Jugar</b><small>${turnTxt}</small></span><span class="n">${all.w.length}</span></button>`;
   return [all];
 }
 let CATS=cats();
@@ -236,6 +253,35 @@ function drawRank(){
   const w=$("#wipe");if(w)w.onclick=()=>{if(wipeArmed){rank=[];store.set("rc.rank",rank);wipeArmed=false}else{wipeArmed=true;setTimeout(()=>{wipeArmed=false;drawRank()},4000)}drawRank()};
 }
 drawRank();
+
+/* mode per equips */
+var T=store.get("rc.teams",null);
+if(!T||!Array.isArray(T.names))T={on:false,names:["Equip 1","Equip 2"],rounds:[],turn:0};
+const saveT=()=>store.set("rc.teams",T);
+const tScore=i=>T.rounds.filter(r=>r.team===i).reduce((a,r)=>a+r.p,0);
+const tName=i=>(T.names[i]||"").trim()||"Equip "+(i+1);
+let resetArmed=false;
+chips($("#mode"),[["solo","Individual"],["teams","Per equips"]],T.on?"teams":"solo",v=>{T.on=v==="teams";saveT();drawTeams()});
+function drawTeams(){
+  const tm=$("#tm");tm.hidden=!T.on;
+  $("#whoL").textContent=T.on?"Qui juga ara? (opcional)":"Qui juga ara?";
+  if(T.on&&T.turn>=T.names.length)T.turn=0;
+  CATS=cats();
+  if(!T.on)return;
+  tm.innerHTML=`<b>Equips i marcador</b><p class="mini" style="margin:2px 0 6px">Toca «Torn» per triar a qui li toca. Després de cada ronda passa al següent equip sol.</p>
+  ${T.names.map((n,i)=>`<div class="tr"><button class="turn" data-i="${i}" aria-pressed="${i===T.turn}">Torn</button><input data-i="${i}" value="${esc(n)}" aria-label="Nom de l'equip ${i+1}"><span class="sc">${tScore(i)}</span>${T.names.length>2?`<button class="del" data-i="${i}" aria-label="Treure equip">✕</button>`:"<span></span>"}</div>`).join("")}
+  <div class="tmb">${T.names.length<6?`<button id="tAdd">+ Afegir equip</button>`:""}<button id="tReset">${resetArmed?"Segur? Toca per posar-ho a zero":"Reiniciar marcador"}</button></div>`;
+}
+drawTeams();
+$("#tm").addEventListener("input",e=>{const i=e.target.dataset.i;if(i==null)return;T.names[+i]=e.target.value;saveT();CATS=cats()});
+$("#tm").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.classList.contains("turn")){T.turn=+b.dataset.i}
+  else if(b.classList.contains("del")){const i=+b.dataset.i;T.names.splice(i,1);T.rounds=T.rounds.filter(r=>r.team!==i).map(r=>({...r,team:r.team>i?r.team-1:r.team}));if(T.turn>=T.names.length)T.turn=0}
+  else if(b.id==="tAdd"){T.names.push("Equip "+(T.names.length+1))}
+  else if(b.id==="tReset"){if(resetArmed){T.rounds=[];T.turn=0;resetArmed=false}else{resetArmed=true;setTimeout(()=>{resetArmed=false;drawTeams()},4000)}}
+  saveT();drawTeams();
+});
 
 /* pantalla sempre encesa durant la partida */
 let lock=null;
@@ -310,7 +356,9 @@ function finish(){
   clearInterval(st.tick);st.phase="end";beep(330,.5,"triangle",.3);buzz(300);$("#time").className="";
   G.className="on end";
   const best=rank.reduce((m,r)=>Math.max(m,r.p),0),had=rank.length>0;
-  st.entry={n:pl.value.trim()||"Anònim",p:0,d:dur,t:Date.now()};rank.push(st.entry);
+  const who=pl.value.trim();
+  st.entry={n:T.on?(who?who+" · "+tName(T.turn):tName(T.turn)):(who||"Anònim"),p:0,d:dur,t:Date.now()};rank.push(st.entry);
+  if(T.on){st.tr={team:T.turn,p:0};T.rounds.push(st.tr);T.turn=(T.turn+1)%T.names.length;saveT()}
   const pts=st.log.filter(x=>x.ok).length;
   st.record=pts>0&&(!had||pts>best);
   if(st.record){confetti();setTimeout(()=>{beep(784,.12);setTimeout(()=>beep(1047,.3),130)},500)}
@@ -318,15 +366,19 @@ function finish(){
 }
 function drawRes(){
   const pts=st.log.filter(x=>x.ok).length;st.entry.p=pts;store.set("rc.rank",rank);drawRank();
+  if(st.tr){st.tr.p=pts;saveT();drawTeams()}
+  const max=T.on?Math.max(...T.names.map((_,i)=>tScore(i))):0;
+  const board=st.tr?`<div class="board">${T.names.map((n,i)=>`<div class="${tScore(i)===max&&max>0?"lead":""}"><span>${esc(tName(i))}${i===T.turn?" · li toca":""}</span><span>${tScore(i)}</span></div>`).join("")}</div>`:"";
   $("#pts").textContent=pts+(pts===1?" punt":" punts");
   const msg=pts>=12?"Worker of the month, sense discussió.":pts>=8?"Molt bé! Això és Making Things Happen.":pts>=4?"Correcte. Avui pagues el cafè?":"Necessites un briefing millor…";
   const pos=[...rank].sort((a,b)=>b.p-a.p||a.t-b.t).indexOf(st.entry)+1;
   $("#res").innerHTML=`${st.record?`<span class="rec">Nou rècord de la nit!</span>`:""}<div class="score">${pts}</div><h2 style="font-size:clamp(24px,5vw,36px)">${esc(st.entry.n)}: ${esc(msg)}</h2>
   <p class="mini" style="margin:6px 0 0">${pos}a posició de ${rank.length} al rànquing. Toca una paraula si s'ha marcat malament.</p>
+  ${board}
   <ul>${st.log.map((x,k)=>`<li class="${x.ok?"y":"p"}" data-k="${k}">${esc(x.w)}</li>`).join("")||"<li>Cap paraula. Ningú t'ha ajudat?</li>"}</ul>
-  <div class="act"><button id="again">Següent jugador</button><button class="ghost" id="back">Tornar al menú</button></div>`;
+  <div class="act"><button id="again">${st.tr?"Torn de "+esc(tName(T.turn)):"Següent jugador"}</button><button class="ghost" id="back">Tornar al menú</button></div>`;
   $("#res ul").onclick=e=>{const li=e.target.closest("li[data-k]");if(!li)return;const x=st.log[+li.dataset.k];x.ok=!x.ok;drawRes()};
-  $("#again").onclick=()=>{quit();pl.value="";store.set("rc.player","");pl.focus()};$("#back").onclick=quit;
+  $("#again").onclick=()=>{const tm=!!st.tr,c=st.cat;quit();pl.value="";store.set("rc.player","");if(tm)start(c);else pl.focus()};$("#back").onclick=quit;
 }
 function quit(){
   if(st){clearInterval(st.tick);clearInterval(st.cd)}st=null;G.className="";fxStop();wake(false);
