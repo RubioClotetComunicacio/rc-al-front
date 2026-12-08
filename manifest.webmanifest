@@ -1,0 +1,17 @@
+{
+  "name": "RC al Front",
+  "short_name": "RC al Front",
+  "description": "El joc del mòbil al front, edició Rubio Clotet.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ff3b2f",
+  "theme_color": "#ff3b2f",
+  "lang": "ca",
+  "icons": [
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>RC al Front</title>
-<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació i rànquing de jugadors.">
+<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació i rànquing de jugadors. Es pot instal·lar a la pantalla d'inici com una app.">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#ff3b2f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RC al Front">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -53,6 +61,13 @@ border:3px solid var(--line);border-radius:18px;padding:16px 18px;min-height:76p
 .rank b{font-family:"Archivo Black";font-weight:400;font-size:20px;text-align:right;white-space:nowrap}
 .rank .w{overflow-wrap:anywhere}.rank small{opacity:.65;font-size:13px;margin-left:6px}
 .rank button{margin-top:12px;background:transparent;border:2px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:800}
+.inst{background:var(--fg);color:var(--bg);border-radius:18px;padding:18px 20px;margin-top:26px}
+.inst h2{font-size:24px;margin-bottom:6px}
+.inst .os{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:10px}
+.inst ol{margin:6px 0 0;padding-left:20px}.inst li{margin:5px 0}
+.inst .k{display:inline-block;border:2px solid currentColor;border-radius:8px;padding:0 6px;font-weight:800;white-space:nowrap}
+.inst button{margin-top:12px;background:var(--bg);color:var(--fg);border:0;border-radius:999px;padding:12px 20px;min-height:48px;font-weight:800;font-size:17px}
+.inst[hidden]{display:none}
 .how{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:26px}
 .how ol{margin:6px 0 0;padding-left:20px}.how li{margin:4px 0}
 details{margin-top:18px;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:14px 18px}
@@ -114,6 +129,24 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
 
   <div class="lbl">Control</div>
   <div class="row" id="ctrl"></div>
+
+  <section class="inst" id="inst">
+    <h2>Instal·la-la com una app</h2>
+    <p style="margin:0">Amb la icona a la pantalla d'inici s'obre a pantalla completa, sense barres del navegador, i es veu molt millor al front.</p>
+    <button id="instBtn" hidden>Instal·lar l'app</button>
+    <div class="os">
+      <div id="osIos"><b>iPhone (Safari)</b><ol>
+        <li>Obre <b>rc-al-front.vercel.app</b> amb <b>Safari</b>.</li>
+        <li>Toca el botó <span class="k">Compartir ⬆︎</span> (a baix, o al menú <span class="k">···</span>).</li>
+        <li>Tria <span class="k">Afegir a la pantalla d'inici</span> i després <span class="k">Afegir</span>.</li>
+        <li>Obre el joc des de la icona <b>RC</b>.</li></ol></div>
+      <div id="osAnd"><b>Android (Chrome)</b><ol>
+        <li>Obre <b>rc-al-front.vercel.app</b> amb <b>Chrome</b>.</li>
+        <li>Toca el menú <span class="k">⋮</span> de dalt a la dreta.</li>
+        <li>Tria <span class="k">Instal·lar l'aplicació</span> o <span class="k">Afegir a la pantalla d'inici</span>.</li>
+        <li>Obre el joc des de la icona <b>RC</b>.</li></ol></div>
+    </div>
+  </section>
 
   <section class="rank" id="rank"></section>
 
@@ -197,6 +230,19 @@ drawRank();
 let lock=null;
 async function wake(on){try{if(on&&navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>lock=null)}else if(!on&&lock){await lock.release();lock=null}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&st)wake(true)});
+
+/* instal·lar com a app */
+{
+  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  if(standalone)$("#inst").hidden=true;
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua);
+  if(ios)$("#osAnd").hidden=true;else if(and)$("#osIos").hidden=true;
+  let ev=null;const btn=$("#instBtn");
+  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;btn.hidden=false});
+  btn.onclick=async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}ev=null;btn.hidden=true};
+  window.addEventListener("appinstalled",()=>{$("#inst").hidden=true});
+  if("serviceWorker" in navigator&&location.protocol==="https:"){try{navigator.serviceWorker.register("/sw.js").catch(()=>{})}catch(e){}}
+}
 
 /* so */
 let ac;
