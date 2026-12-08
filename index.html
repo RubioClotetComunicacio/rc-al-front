@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>RC al Front</title>
-<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, amb categories d'equip, clients i coses de la casa. Pantalla de color viu amb paraules enormes, compte enrere i resum de punts.">
+<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Pantalla de color viu amb paraules enormes, compte enrere i resum de punts.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -39,6 +39,7 @@ border:3px solid var(--line);border-radius:18px;padding:16px 18px;min-height:76p
 .cat .n{font-family:"Archivo Black";font-size:28px}
 .cat::before,.cat::after{content:"";position:absolute;right:68px;width:18px;height:18px;border-radius:50%;background:var(--bg)}
 .cat::before{top:-12px}.cat::after{bottom:-12px}
+.play{min-height:120px;padding:22px 22px}.play b{font-size:40px}.play .n{font-size:34px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:3px solid var(--line);background:transparent;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:800}
 .chip[aria-pressed=true]{background:var(--fg);color:var(--bg)}
@@ -85,12 +86,11 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
   <div class="hero">
     <div>
       <h1>RC al Front</h1>
-      <p>El joc del mòbil al front, edició Rubio Clotet. Making things happen… i endevinant paraules.</p>
+      <p style="margin-bottom:0">El joc del mòbil al front, edició Rubio Clotet. Making things happen… i endevinant paraules.</p>
     </div>
     <span class="stamp">Sopar d'empresa</span>
   </div>
 
-  <div class="lbl">Tria una categoria</div>
   <div class="cats" id="cats"></div>
 
   <div class="lbl">Temps per ronda</div>
@@ -112,7 +112,7 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
 
   <details id="custom">
     <summary>Afegir les vostres pròpies targetes</summary>
-    <p class="mini">Una paraula per línia. Es guarden en aquest mòbil i surten a la categoria «Les nostres» i a «Tot barrejat».</p>
+    <p class="mini">Una paraula per línia. Es guarden en aquest mòbil i es barregen amb la resta.</p>
     <textarea id="own" placeholder="Per exemple: La impressora de l'oficina"></textarea>
   </details>
 </main>
@@ -144,11 +144,9 @@ const own=$("#own"); own.value=store.get("rc.own","");
 const ownWords=()=>own.value.split("\n").map(s=>s.trim()).filter(Boolean);
 
 function cats(){
-  const list=[...Object.entries(D).map(([k,v])=>({k,...v})),
-    {k:"own",t:"Les nostres",d:"Les que afegiu vosaltres",w:ownWords()},
-    {k:"mix",t:"Tot barrejat",d:"Equip, clients, feina i casa",w:[...Object.values(D).flatMap(v=>v.w),...ownWords()]}];
-  $("#cats").innerHTML=list.filter(c=>c.w.length).map(c=>`<button class="cat" data-k="${c.k}"><span><b>${esc(c.t)}</b><small>${esc(c.d)}</small></span><span class="n">${c.w.length}</span></button>`).join("");
-  return list;
+  const all={k:"all",t:"RC al Front",w:[...new Set([...Object.values(D).flatMap(v=>v.w),...ownWords()])]};
+  $("#cats").innerHTML=`<button class="cat play" data-k="all"><span><b>Jugar</b><small>Equip, clients, projectes i el dia a dia, tot barrejat</small></span><span class="n">${all.w.length}</span></button>`;
+  return [all];
 }
 let CATS=cats();
 own.addEventListener("input",()=>{store.set("rc.own",own.value);CATS=cats()});
@@ -213,7 +211,7 @@ function finish(){
   const msg=pts>=12?"Worker of the month, sense discussió.":pts>=8?"Molt bé! Això és Making Things Happen.":pts>=4?"Correcte. Avui pagues el cafè?":"Necessites un briefing millor…";
   $("#res").innerHTML=`<div class="score">${pts}</div><h2 style="font-size:clamp(24px,5vw,36px)">${esc(msg)}</h2>
   <ul>${st.log.map(x=>`<li class="${x.ok?"y":"p"}">${esc(x.w)}</li>`).join("")||"<li>Cap paraula. Ningú t'ha ajudat?</li>"}</ul>
-  <div class="act"><button id="again">Una altra ronda</button><button class="ghost" id="back">Canviar categoria</button></div>`;
+  <div class="act"><button id="again">Una altra ronda</button><button class="ghost" id="back">Tornar al menú</button></div>`;
   $("#again").onclick=()=>start(st.cat);$("#back").onclick=quit;
 }
 function quit(){
