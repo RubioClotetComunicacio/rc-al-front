@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>RC al Front</title>
+<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, amb categories d'equip, clients i coses de la casa. Pantalla de color viu amb paraules enormes, compte enrere i resum de punts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: festa de sopar d'empresa, sorollosa, d'agència d'esdeveniments.
+IDEA: un cartell de concert / tiquet d'esdeveniment que es fa targeta gegant al front.
+PICTURE: la paraula, enorme, que omple tota la pantalla del mòbil.
+COLOUR and TYPE: camp vermell tomàquet, tinta negra, blanc; verd per encert, groc per passar. Archivo Black.
+LAYOUT: menú en una columna (categories com tiquets), joc a pantalla completa.
+*/
+:root{color-scheme:light dark;--red:#ff3b2f;--ink:#140b0a;--paper:#fff7f2;--ok:#17c964;--pass:#ffc400;
+--bg:light-dark(#ff3b2f,#1a0c0b);--fg:light-dark(#140b0a,#fff7f2);--card:light-dark(#fff7f2,#2a1513);--line:light-dark(#140b0a,#ff6b5f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.02;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:720px;margin:0 auto;padding:clamp(20px,5vw,40px) 18px 48px}
+.hero{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:22px}
+.hero h1{font-size:clamp(44px,12vw,84px);letter-spacing:-.02em}
+.hero p{margin:6px 0 0;font-weight:600;max-width:34ch}
+.stamp{border:3px solid var(--fg);border-radius:999px;padding:6px 14px;font-weight:800;transform:rotate(-6deg);white-space:nowrap}
+.lbl{font-weight:800;margin:26px 0 10px;font-size:17px}
+.cats{display:grid;gap:12px}
+.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;text-align:left;background:var(--card);
+border:3px solid var(--line);border-radius:18px;padding:16px 18px;min-height:76px;position:relative;box-shadow:6px 6px 0 var(--line);transition:transform .12s,box-shadow .12s}
+.cat:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--line)}
+.cat b{font-family:"Archivo Black";font-weight:400;font-size:22px;display:block;line-height:1.1}
+.cat small{display:block;opacity:.75;font-size:14px;margin-top:3px}
+.cat .n{font-family:"Archivo Black";font-size:28px}
+.cat::before,.cat::after{content:"";position:absolute;right:68px;width:18px;height:18px;border-radius:50%;background:var(--bg)}
+.cat::before{top:-12px}.cat::after{bottom:-12px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:3px solid var(--line);background:transparent;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:800}
+.chip[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.how{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:26px}
+.how ol{margin:6px 0 0;padding-left:20px}.how li{margin:4px 0}
+details{margin-top:18px;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:14px 18px}
+summary{font-weight:800;cursor:pointer;min-height:28px}
+textarea{width:100%;min-height:120px;font:16px/1.4 Archivo,sans-serif;border:2px solid var(--line);border-radius:10px;padding:10px;background:transparent;color:inherit;margin-top:10px}
+.mini{font-size:14px;opacity:.8}
+:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+
+/* JOC */
+#game{position:fixed;inset:0;display:none;flex-direction:column;background:var(--red);color:var(--ink);z-index:5;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);transition:background .15s}
+#game.on{display:flex}
+#game.ok{background:var(--ok)}#game.pass{background:var(--pass)}#game.end{background:var(--ink);color:var(--paper)}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-weight:800;font-size:18px;gap:10px}
+.bar button{background:rgba(0,0,0,.15);border:0;border-radius:999px;padding:8px 14px;min-height:44px;font-weight:800}
+#time{font-family:"Archivo Black";font-size:30px}
+#stage{flex:1;display:grid;place-items:center;text-align:center;padding:0 4vw;position:relative}
+#word{font-size:clamp(40px,min(15vw,22vh),180px);letter-spacing:-.02em;overflow-wrap:anywhere;hyphens:auto}
+#sub{font-weight:800;font-size:clamp(16px,3.4vh,24px);margin-top:12px;opacity:.85}
+.pads{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr}
+.pads button{background:transparent;border:0}
+.hint{display:flex;justify-content:space-between;padding:8px 16px 14px;font-weight:800;font-size:15px;opacity:.8}
+#game.end .pads,#game.end .hint{display:none}
+#res{display:none;position:absolute;inset:0;overflow:auto;padding:18px 18px 30px;text-align:left}
+#game.end #res{display:block}
+#res .score{font-family:"Archivo Black";font-size:clamp(64px,20vw,140px);line-height:1;color:var(--red)}
+#res ul{list-style:none;padding:0;margin:14px 0;columns:2 220px;column-gap:24px}
+#res li{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.15);font-weight:600;break-inside:avoid}
+#res li.y::before{content:"✓ ";color:var(--ok);font-weight:800}
+#res li.p{opacity:.55}#res li.p::before{content:"→ ";color:var(--pass)}
+.act{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.act button{border:0;border-radius:999px;padding:14px 22px;min-height:48px;font-weight:800;font-size:17px;background:var(--red);color:var(--ink)}
+.act button.ghost{background:transparent;color:var(--paper);border:3px solid var(--paper)}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+.pop{animation:pop .22s ease-out}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}.cat{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap" id="menu">
+  <div class="hero">
+    <div>
+      <h1>RC al Front</h1>
+      <p>El joc del mòbil al front, edició Rubio Clotet. Making things happen… i endevinant paraules.</p>
+    </div>
+    <span class="stamp">Sopar d'empresa</span>
+  </div>
+
+  <div class="lbl">Tria una categoria</div>
+  <div class="cats" id="cats"></div>
+
+  <div class="lbl">Temps per ronda</div>
+  <div class="row" id="times"></div>
+
+  <div class="lbl">Control</div>
+  <div class="row" id="ctrl"></div>
+
+  <div class="how">
+    <b>Com es juga</b>
+    <ol>
+      <li>Posa't el mòbil al front, en horitzontal, amb la pantalla mirant als companys.</li>
+      <li>Ells et donen pistes sense dir la paraula. Mímica, cançons, imitacions dels jefes… tot val.</li>
+      <li><b>Encert:</b> toca la meitat dreta de la pantalla (o inclina el mòbil cap avall).<br><b>Passar:</b> toca la meitat esquerra (o inclina'l cap amunt).</li>
+      <li>Quan s'acaba el temps surt la llista: qui fa més punts paga el cafè.</li>
+    </ol>
+    <p class="mini">La inclinació només funciona si obres el joc en una pestanya del navegador del mòbil; dins del visor de Claude el telèfon no deixa llegir el moviment, i llavors es juga tocant.</p>
+  </div>
+
+  <details id="custom">
+    <summary>Afegir les vostres pròpies targetes</summary>
+    <p class="mini">Una paraula per línia. Es guarden en aquest mòbil i surten a la categoria «Les nostres» i a «Tot barrejat».</p>
+    <textarea id="own" placeholder="Per exemple: La impressora de l'oficina"></textarea>
+  </details>
+</main>
+
+<section id="game" aria-live="polite">
+  <div class="bar"><button id="quit">✕ Sortir</button><span id="time">60</span><span id="pts">0 punts</span></div>
+  <div id="stage">
+    <div><div class="big" id="word">Preparats?</div><div id="sub"></div></div>
+    <div class="pads"><button id="padPass" aria-label="Passar"></button><button id="padOk" aria-label="Encert"></button></div>
+    <div id="res"></div>
+  </div>
+  <div class="hint"><span>← Passa</span><span>Encert →</span></div>
+</section>
+
+<script>
+{
+const D={
+ equip:{t:"L'equip",d:"Els de casa, jefes inclosos",w:["Humbi","Rubio","Cris","Ivan","Maria","Mònica","Clàudia","Ester","Paula","Ingrid","Peixo (Aleix)","Laia","Serra","Claudi","Becari","Worker of the month"]},
+ clients:{t:"Clients",d:"Els que ens paguen les factures",w:["Fitness Vic","RVJA","Bertran Codina","Innova Consulting","Cugat Mèdia","Samsó","Risart","Eix Prevenció","Segure Classic","Antonio Lobito","Civia","Carvan","Tres C","Casa Mas","Talents Cuina","Casa Gispert","Bagel","Prefabricats Arumí","Flaix FM","Pilarín Bayés","Patufet","9GEN","Mazoni","CBG","Masalo","Milos","Salgot"]},
+ casa:{t:"La casa RC",d:"Projectes, mítics i coses nostres",w:["Premis Innovacat","Making Things Happen","RCEVENTS","Toros de Veritat","Vic Ciutat de Bici","Sopar d'empresa","SAVE THE DATA","SLICE","Trends","Warning","Tatiki","RC Day","Pebre","Festa dels serveis"]},
+ feina:{t:"El dia a dia",d:"Eines, xarxes i reunions",w:["Asana","Loomly","Instagram","Squarespace","Shopify","Newsletter","Briefing","Reel","Videolitzar imatges","Algoritme","Shooting","Aftermovie","Reunió","Cafè"]}
+};
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let dur=store.get("rc.dur",60), ctrl=store.get("rc.ctrl","tap");
+const own=$("#own"); own.value=store.get("rc.own","");
+const ownWords=()=>own.value.split("\n").map(s=>s.trim()).filter(Boolean);
+
+function cats(){
+  const list=[...Object.entries(D).map(([k,v])=>({k,...v})),
+    {k:"own",t:"Les nostres",d:"Les que afegiu vosaltres",w:ownWords()},
+    {k:"mix",t:"Tot barrejat",d:"Equip, clients, feina i casa",w:[...Object.values(D).flatMap(v=>v.w),...ownWords()]}];
+  $("#cats").innerHTML=list.filter(c=>c.w.length).map(c=>`<button class="cat" data-k="${c.k}"><span><b>${esc(c.t)}</b><small>${esc(c.d)}</small></span><span class="n">${c.w.length}</span></button>`).join("");
+  return list;
+}
+let CATS=cats();
+own.addEventListener("input",()=>{store.set("rc.own",own.value);CATS=cats()});
+$("#cats").addEventListener("click",e=>{const b=e.target.closest(".cat");if(b)start(CATS.find(c=>c.k===b.dataset.k))});
+
+function chips(el,opts,cur,cb){
+  const r=()=>{el.innerHTML=opts.map(([v,l])=>`<button class="chip" data-v="${v}" aria-pressed="${String(v)===String(cur)}">${l}</button>`).join("")};
+  r();el.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;cur=b.dataset.v;cb(cur);r()});
+}
+chips($("#times"),[[30,"30 s"],[60,"60 s"],[90,"90 s"],[120,"2 min"]],dur,v=>{dur=+v;store.set("rc.dur",dur)});
+chips($("#ctrl"),[["tap","Tocant la pantalla"],["tilt","Inclinant el mòbil"],["tiltInv","Inclinació invertida"]],ctrl,v=>{ctrl=v;store.set("rc.ctrl",ctrl)});
+
+/* so */
+let ac;
+function beep(f,len=.12,type="sine",vol=.25){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+len)}catch(e){}}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+/* barreja sense repetir durant la nit */
+const used=new Set(store.get("rc.used",[]));
+function deck(words){
+  let fresh=words.filter(w=>!used.has(w));
+  if(fresh.length<Math.min(8,words.length)){words.forEach(w=>used.delete(w));fresh=[...words]}
+  for(let i=fresh.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[fresh[i],fresh[j]]=[fresh[j],fresh[i]]}
+  return fresh;
+}
+
+const G=$("#game"),W=$("#word"),S=$("#sub");
+let st=null;
+function show(t,sub=""){W.textContent=t;S.textContent=sub;W.classList.remove("pop");void W.offsetWidth;W.classList.add("pop")}
+
+async function start(cat){
+  if(ctrl!=="tap"&&typeof DeviceMotionEvent!=="undefined"&&DeviceMotionEvent.requestPermission){
+    try{await DeviceMotionEvent.requestPermission()}catch(e){}
+  }
+  try{await G.requestFullscreen?.()}catch(e){}
+  try{await screen.orientation?.lock?.("landscape")}catch(e){}
+  st={cat,deck:deck(cat.w),i:0,log:[],left:dur,phase:"count",armed:false,motion:false};
+  G.className="on";$("#pts").textContent="0 punts";$("#time").textContent=dur;$("#res").innerHTML="";
+  let n=3;show("Al front!","Comencem en "+n);beep(520);
+  st.cd=setInterval(()=>{n--;if(n>0){show(String(n),cat.t);beep(520)}else{clearInterval(st.cd);go()}},900);
+}
+function go(){
+  st.phase="play";st.armed=true;beep(880,.25);next();
+  st.tick=setInterval(()=>{st.left--;$("#time").textContent=st.left;if(st.left<=5&&st.left>0)beep(1000,.06,"square",.12);if(st.left<=0)finish()},1000);
+}
+function next(){
+  if(st.i>=st.deck.length){st.deck=st.deck.concat(deck(st.cat.w))}
+  show(st.deck[st.i],"");
+}
+function mark(ok){
+  if(!st||st.phase!=="play"||st.lock)return;
+  const w=st.deck[st.i];st.log.push({w,ok});used.add(w);store.set("rc.used",[...used]);st.i++;
+  const pts=st.log.filter(x=>x.ok).length;$("#pts").textContent=pts+(pts===1?" punt":" punts");
+  G.className="on "+(ok?"ok":"pass");show(ok?"Encert!":"Passa",w);
+  ok?(beep(660,.09),setTimeout(()=>beep(990,.14),90),buzz(60)):(beep(220,.2,"sawtooth",.15),buzz([30,40,30]));
+  st.lock=true;setTimeout(()=>{if(!st||st.phase!=="play")return;st.lock=false;G.className="on";next()},700);
+}
+function finish(){
+  clearInterval(st.tick);st.phase="end";beep(330,.5,"triangle",.3);buzz(300);
+  G.className="on end";
+  const pts=st.log.filter(x=>x.ok).length;
+  const msg=pts>=12?"Worker of the month, sense discussió.":pts>=8?"Molt bé! Això és Making Things Happen.":pts>=4?"Correcte. Avui pagues el cafè?":"Necessites un briefing millor…";
+  $("#res").innerHTML=`<div class="score">${pts}</div><h2 style="font-size:clamp(24px,5vw,36px)">${esc(msg)}</h2>
+  <ul>${st.log.map(x=>`<li class="${x.ok?"y":"p"}">${esc(x.w)}</li>`).join("")||"<li>Cap paraula. Ningú t'ha ajudat?</li>"}</ul>
+  <div class="act"><button id="again">Una altra ronda</button><button class="ghost" id="back">Canviar categoria</button></div>`;
+  $("#again").onclick=()=>start(st.cat);$("#back").onclick=quit;
+}
+function quit(){
+  if(st){clearInterval(st.tick);clearInterval(st.cd)}st=null;G.className="";
+  try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
+  CATS=cats();
+}
+$("#quit").onclick=quit;
+$("#padOk").addEventListener("pointerdown",e=>{e.preventDefault();mark(true)});
+$("#padPass").addEventListener("pointerdown",e=>{e.preventDefault();mark(false)});
+document.addEventListener("keydown",e=>{if(!st)return;if(e.key==="ArrowRight"||e.key===" ")mark(true);if(e.key==="ArrowLeft")mark(false);if(e.key==="Escape")quit()});
+
+/* inclinació: z de la gravetat. Pantalla vertical ≈ 0, cara avall ≈ -9.8, cara amunt ≈ +9.8 */
+window.addEventListener("devicemotion",e=>{
+  if(!st||ctrl==="tap")return;const a=e.accelerationIncludingGravity;if(!a||a.z==null)return;
+  let z=a.z*(ctrl==="tiltInv"?-1:1);
+  if(Math.abs(z)<3.5){st.armed=true;return}
+  if(!st.armed||st.phase!=="play"||st.lock)return;
+  if(z<-7){st.armed=false;mark(true)}else if(z>7){st.armed=false;mark(false)}
+});
+}
+</script>
+</body>
+</html>
