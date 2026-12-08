@@ -132,8 +132,8 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
 const D={
  equip:{t:"L'equip",d:"Els de casa, jefes inclosos",w:["Humbi","Rubio","Cris","Ivan","Maria","Mònica","Clàudia","Ester","Paula","Ingrid","Peixo (Aleix)","Laia","Serra","Claudi","Becari","Worker of the month"]},
  clients:{t:"Clients",d:"Els que ens paguen les factures",w:["Fitness Vic","RVJA","Bertran Codina","Innova Consulting","Cugat Mèdia","Samsó","Risart","Eix Prevenció","Segure Classic","Antonio Lobito","Civia","Carvan","Tres C","Casa Mas","Talents Cuina","Casa Gispert","Bagel","Prefabricats Arumí","Flaix FM","Pilarín Bayés","Patufet","9GEN","Mazoni","CBG","Masalo","Milos","Salgot"]},
- casa:{t:"La casa RC",d:"Projectes, mítics i coses nostres",w:["Premis Innovacat","Making Things Happen","RCEVENTS","Toros de Veritat","Vic Ciutat de Bici","Sopar d'empresa","SAVE THE DATA","SLICE","Trends","Warning","Tatiki","RC Day","Pebre","Festa dels serveis"]},
- feina:{t:"El dia a dia",d:"Eines, xarxes i reunions",w:["Asana","Loomly","Instagram","Squarespace","Shopify","Newsletter","Briefing","Reel","Videolitzar imatges","Algoritme","Shooting","Aftermovie","Reunió","Cafè"]}
+ casa:{t:"La casa RC",d:"Projectes, mítics i coses nostres",w:["Premis Innovacat","Making Things Happen","RCEVENTS","Toros de Veritat","Vic Ciutat de Bici","Sopar d'empresa","SAVE THE DATA","SLICE","Trends","Warning","Tatiki","RC Day","Pebre","Festa dels serveis","Venus parint un panetone"]},
+ feina:{t:"El dia a dia",d:"Eines, xarxes i reunions",w:["Asana","Loomly","Instagram","Squarespace","Shopify","Newsletter","Briefing","Reel","Videolitzar imatges","Algoritme","Shooting","Aftermovie","Reunió","Cafè","Feedback","Copy","Logo","Brainstorming","Dron","Patrocinador","Tipografia"]}
 };
 const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -178,18 +178,20 @@ let st=null;
 function show(t,sub=""){W.textContent=t;S.textContent=sub;W.classList.remove("pop");void W.offsetWidth;W.classList.add("pop")}
 
 async function start(cat){
-  if(ctrl!=="tap"&&typeof DeviceMotionEvent!=="undefined"&&DeviceMotionEvent.requestPermission){
-    try{await DeviceMotionEvent.requestPermission()}catch(e){}
+  if(ctrl!=="tap"&&typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission){
+    try{await DeviceOrientationEvent.requestPermission()}catch(e){}
   }
   try{await G.requestFullscreen?.()}catch(e){}
   try{await screen.orientation?.lock?.("landscape")}catch(e){}
-  st={cat,deck:deck(cat.w),i:0,log:[],left:dur,phase:"count",armed:false,motion:false};
+  st={cat,deck:deck(cat.w),i:0,log:[],left:dur,phase:"count",armed:false,since:0,gotTilt:false};
   G.className="on";$("#pts").textContent="0 punts";$("#time").textContent=dur;$("#res").innerHTML="";
-  let n=3;show("Al front!","Comencem en "+n);beep(520);
-  st.cd=setInterval(()=>{n--;if(n>0){show(String(n),cat.t);beep(520)}else{clearInterval(st.cd);go()}},900);
+  const tip=ctrl==="tap"?"Comencem en 3":"Mòbil recte al front";
+  let n=3;show("Al front!",tip);beep(520);
+  st.cd=setInterval(()=>{n--;if(n>0){show(String(n),ctrl==="tap"?"":"Avall encert · amunt passa");beep(520)}else{clearInterval(st.cd);go()}},900);
 }
 function go(){
-  st.phase="play";st.armed=true;beep(880,.25);next();
+  st.phase="play";st.armed=ctrl==="tap";beep(880,.25);next();
+  if(ctrl!=="tap")setTimeout(()=>{if(st&&st.phase==="play"&&!st.gotTilt)S.textContent="Aquest mòbil no envia la inclinació: toca la pantalla"},2000);
   st.tick=setInterval(()=>{st.left--;$("#time").textContent=st.left;if(st.left<=5&&st.left>0)beep(1000,.06,"square",.12);if(st.left<=0)finish()},1000);
 }
 function next(){
@@ -224,14 +226,21 @@ $("#padOk").addEventListener("pointerdown",e=>{e.preventDefault();mark(true)});
 $("#padPass").addEventListener("pointerdown",e=>{e.preventDefault();mark(false)});
 document.addEventListener("keydown",e=>{if(!st)return;if(e.key==="ArrowRight"||e.key===" ")mark(true);if(e.key==="ArrowLeft")mark(false);if(e.key==="Escape")quit()});
 
-/* inclinació: z de la gravetat. Pantalla vertical ≈ 0, cara avall ≈ -9.8, cara amunt ≈ +9.8 */
-window.addEventListener("devicemotion",e=>{
-  if(!st||ctrl==="tap")return;const a=e.accelerationIncludingGravity;if(!a||a.z==null)return;
-  let z=a.z*(ctrl==="tiltInv"?-1:1);
-  if(Math.abs(z)<3.5){st.armed=true;return}
-  if(!st.armed||st.phase!=="play"||st.lock)return;
-  if(z<-7){st.armed=false;mark(true)}else if(z>7){st.armed=false;mark(false)}
-});
+/* Inclinació amb deviceorientation (beta/gamma són iguals a iPhone i Android).
+   z = cos(beta)·cos(gamma): pantalla cap amunt = 1, vertical al front = 0, cap avall = -1. */
+const TRIG=.6,REARM=.3,HOLD=120;
+function onTilt(e){
+  if(!st||ctrl==="tap"||e.beta==null||e.gamma==null)return;
+  st.gotTilt=true;
+  const r=Math.PI/180;let z=Math.cos(e.beta*r)*Math.cos(e.gamma*r);
+  if(ctrl==="tiltInv")z=-z;
+  if(Math.abs(z)<REARM){st.armed=true;st.since=0;return}
+  if(!st.armed||st.phase!=="play"||st.lock||Math.abs(z)<TRIG){st.since=0;return}
+  const now=performance.now();
+  if(!st.since){st.since=now;return}
+  if(now-st.since>=HOLD){st.armed=false;st.since=0;mark(z<0)}
+}
+window.addEventListener("deviceorientation",onTilt);
 }
 </script>
 </body>
