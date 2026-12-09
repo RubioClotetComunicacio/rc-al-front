@@ -17,7 +17,7 @@
 //   final / lobby                   (control) ensenya el podi a tothom / torna a la llista de preguntes
 //   start admet qid "custom" amb { text } per a una pregunta inventada al moment
 
-const QIDS = ["concert", "petit", "feina", "mania", "talent", "plat", "secret"];
+const QIDS = ["concert", "petit", "feina", "mania", "talent", "plat", "serie", "odi", "por", "altra", "dibuix", "secret"];
 const TTL = 60 * 60 * 48;
 const GRACE = 4000;
 const K = {
