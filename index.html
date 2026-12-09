@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>RC al Front</title>
-<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Una portada amb dos jocs. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació, rànquing de jugadors, mode per equips amb marcador, reptes sorpresa, podi final i un segon joc en directe, Qui és qui?, on tothom respon una pregunta des del mòbil, vota de qui és cada resposta i suma punts. Es pot instal·lar a la pantalla d'inici com una app.">
+<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Una portada amb dos jocs. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació, rànquing de jugadors, mode per equips amb marcador, reptes sorpresa, podi final i un segon joc en directe, Qui és qui?, on tothom respon una pregunta des del mòbil, vota de qui és cada resposta i suma punts, amb podi final. Es pot instal·lar a la pantalla d'inici com una app.">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ff3b2f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -119,6 +119,9 @@ padding:max(14px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bot
 .ov input:focus,.ov textarea:focus{border-color:var(--pass);outline:0}
 .ov .send{margin-top:20px;width:100%;border:0;border-radius:999px;padding:16px;min-height:54px;font-weight:800;font-size:18px;background:var(--red);color:var(--ink)}
 .ov .msg{margin-top:12px;font-weight:800;color:var(--pass)}
+.onl{line-height:2}.pill{display:inline-block;background:rgba(255,255,255,.1);border-radius:999px;padding:0 10px;margin:0 4px 4px 0;font-weight:700}.pill.h{color:var(--pass)}
+.cus{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}
+.cus input{margin:0}.cus button{border:0;border-radius:999px;padding:0 18px;min-height:48px;font-weight:800;background:var(--paper);color:var(--ink)}
 .ctrl{margin-top:22px;border:2px dashed var(--pass);border-radius:18px;padding:12px;display:grid;gap:8px;justify-items:center}
 .ctrl>span{font-size:13px;font-weight:800;color:var(--pass)}
 .ctrl button{border:0;border-radius:999px;padding:14px 22px;min-height:52px;font-weight:800;font-size:18px;background:var(--pass);color:var(--ink)}
@@ -498,6 +501,7 @@ const QS=[
  {id:"secret",q:"Una cosa de tu que poca gent de la feina sap",lead:"Poca gent de la feina sap que…"}
 ];
 const qById=id=>QS.find(q=>q.id===id)||{q:"",lead:""};
+const qOf=s=>s.qid==="custom"?{q:s.qtext,lead:s.qtext}:qById(s.qid);
 const API="/api/live";
 let off=0,me=store.get("rc.qname",""),secs=store.get("rc.qsecs",90);
 async function api(body){
@@ -535,40 +539,62 @@ async function refresh(){
 }
 async function act(body){busy=true;try{J=await api(body)}catch(e){J=J}finally{busy=false}draw()}
 const linkBtn=(id,t)=>`<button type="button" id="${id}" style="background:none;border:0;color:inherit;text-decoration:underline;font:inherit;min-height:44px">${t}</button>`;
+function live(ph){
+  const c=$("#qc");
+  if(c){if(ph==="reveal")c.textContent=`${J.votes} ${J.votes===1?"vot":"vots"}`;
+    else{const miss=(J.online||[]).filter(n=>!(J.answered||[]).includes(n));c.textContent=`${J.count} ${J.count===1?"resposta":"respostes"}`+(miss.length&&miss.length<=8?` · falten ${miss.join(", ")}`:"")}}
+  const o=$("#qOn");if(o)o.innerHTML=`<b>Connectats (${(J.online||[]).length}):</b> ${(J.online||[]).map(n=>`<span class="pill${n===J.host?" h":""}">${esc(n)}${n===J.host?" ★":""}</span>`).join("")}`;
+}
+function drawFinal(){
+  const sc=J.scores||[],slot=(r,c)=>r?`<div class="${c}"><b>${esc(r.name)}</b><small>${r.p} ${r.p===1?"encert":"encerts"}</small><i>${r.p}</i></div>`:`<div class="${c}"></div>`;
+  P.innerHTML=top("Qui és qui? · Final")+`<h2 style="font-family:'Archivo Black';font-weight:400;font-size:clamp(34px,8vw,60px);text-align:center;margin:10px 0 4px">${!(sc.length&&sc[0].p>0)?"Final de la nit":sc[1]&&sc[1].p===sc[0].p?"Empat a dalt de tot!":"Guanya "+esc(sc[0].name)+"!"}</h2>
+    <p class="lead" style="text-align:center;opacity:.8">Qui coneix millor els companys</p>
+    <div class="pod">${slot(sc[1],"p2")}${slot(sc[0],"p1")}${slot(sc[2],"p3")}</div>
+    ${sc.length>3?`<ol start="4" style="max-width:640px;width:100%;margin:16px auto 0;padding-left:28px">${sc.slice(3,12).map(r=>`<li style="padding:4px 0;font-weight:600">${esc(r.name)} · ${r.p}</li>`).join("")}</ol>`:""}
+    ${ctrlBar(`<button id="qBack">Tornar a les preguntes</button>`)}`;
+  if(sc.length&&sc[0].p>0){confetti();beep(523,.15);setTimeout(()=>beep(659,.15),160);setTimeout(()=>beep(784,.15),320);setTimeout(()=>beep(1047,.4),480)}
+  const b=$("#qBack");if(b)b.onclick=()=>{fxStop();act({action:"lobby"})};
+}
 const ctrlBar=(html)=>J.amHost?`<div class="ctrl"><span>Tu portes el control</span>${html}</div>`:"";
 function draw(){
   if(!P.classList.contains("on"))return;
   const s=J.state,ph=!s?"lobby":s.phase==="answer"&&left(s)<=0?"wait":s.phase;
   const key=[ph,s&&s.id,s&&s.i,s&&s.stage,J.myVote,J.host,J.amHost,ph==="lobby"||ph==="summary"?JSON.stringify([J.scores,J.asked]):""].join("|");
-  if(key===rkey){
-    const c=$("#qc");if(c)c.textContent=ph==="reveal"?`${J.votes} ${J.votes===1?"vot":"vots"}`:`${J.count} ${J.count===1?"resposta":"respostes"}`;return}
+  if(key===rkey){live(ph);return}
   const prev=rkey;rkey=key;
+  if(ph==="final")return drawFinal();
   const H=top("Qui és qui? · "+esc(me)+(J.amHost?" ★":""));
   const who=J.host?`Porta el control: <b>${esc(J.host)}</b>`:"Ningú porta el control";
   const take=J.amHost?"":` · ${linkBtn("qTake",J.host?"Agafar el control":"Portar-lo jo")}`;
   const bindTake=()=>{const t=$("#qTake");if(t)t.onclick=()=>{if(J.host&&!t.dataset.ok){t.dataset.ok=1;t.textContent="Segur? "+J.host+" el deixarà de portar";return}act({action:"claim",force:true})}};
   if(ph==="lobby"||ph==="summary"){
-    const q=s&&qById(s.qid),done=new Set(J.asked||[]);
+    const q=s&&qOf(s),done=new Set(J.asked||[]);
     const list=J.amHost?`<p class="lead" style="margin:16px 0 8px">${ph==="summary"?"Llança la pregunta següent:":"Llança la primera pregunta:"}</p>
       <div class="qbtns" style="justify-content:flex-start;margin-bottom:12px">${[60,90,120].map(v=>`<button class="${v==secs?"":"ghost"}" data-secs="${v}">${v} s</button>`).join("")}</div>
-      <div style="display:grid;gap:10px">${QS.map(x=>`<button class="send" style="margin:0;text-align:left;padding:16px 20px;${done.has(x.id)?"opacity:.55":""}" data-q="${x.id}">${done.has(x.id)?"✓ ":""}${esc(x.q)}</button>`).join("")}</div>`
+      <div style="display:grid;gap:10px">${QS.map(x=>`<button class="send" style="margin:0;text-align:left;padding:16px 20px;${done.has(x.id)?"opacity:.55":""}" data-q="${x.id}">${done.has(x.id)?"✓ ":""}${esc(x.q)}</button>`).join("")}</div>
+      <form id="qCus" class="cus"><input name="t" maxlength="120" placeholder="O escriu una pregunta vostra…" aria-label="Pregunta pròpia"><button>Llançar</button></form>
+      ${(J.scores||[]).length?`<button id="qFin" class="send" style="background:var(--pass);margin-top:12px">Final de la nit 🏆 (podi a tots els mòbils)</button>`:""}`
       :J.host?`<div class="qcard" style="padding:26px 0"><div><div class="ans" style="font-size:clamp(24px,6vw,36px)">Esperant que ${esc(J.host)} llanci ${ph==="summary"?"la següent pregunta":"la pregunta"}…</div></div></div>`
       :`<div class="qcard" style="padding:22px 0"><div><div class="ans" style="font-size:clamp(24px,6vw,36px)">Algú ha de portar el control</div>
         <p class="lead" style="margin-top:10px">Llança les preguntes i revela les respostes, i també juga.</p>
         <div class="qbtns" style="margin-top:14px"><button id="qClaim">Portar-lo jo</button></div></div></div>`;
     P.innerHTML=H+`<div style="max-width:640px;width:100%;margin:8px auto 0">
       ${ph==="summary"?`<div class="lead" style="opacity:.75">${esc(q.q)}</div><ul style="list-style:none;padding:0;margin:8px 0 14px">${(J.all||[]).map(a=>`<li style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.15)"><b style="color:var(--pass)">${esc(a.name)}:</b> ${esc(a.text)}</li>`).join("")||"<li>Ningú ha respost 😅</li>"}</ul>`:""}
+      <p class="mini onl" id="qOn"></p>
       ${list}
       ${board(J.scores)}
       <p class="mini" style="margin-top:16px;opacity:.75">${who}${take} · ${linkBtn("qWho","Canviar el meu nom")}${J.amHost&&(J.scores.length||done.size)?" · "+linkBtn("qRst","Començar de zero (punts i preguntes)"):""}</p></div>`;
     P.querySelectorAll("[data-secs]").forEach(b=>b.onclick=()=>{secs=+b.dataset.secs;store.set("rc.qsecs",secs);rkey="";draw()});
     P.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{beep(880,.2);act({action:"start",qid:b.dataset.q,secs})});
     const c=$("#qClaim");if(c)c.onclick=()=>act({action:"claim"});
+    const cu=$("#qCus");if(cu)cu.onsubmit=e=>{e.preventDefault();const t=String(new FormData(cu).get("t")||"").trim();if(!t)return;beep(880,.2);act({action:"start",qid:"custom",text:t,secs})};
+    const fi=$("#qFin");if(fi)fi.onclick=()=>act({action:"final"});
+    live(ph);
     $("#qWho").onclick=()=>{me="";store.set("rc.qname","");stopLoops();qEnter()};
     const r=$("#qRst");if(r)r.onclick=()=>{if(r.dataset.ok){act({action:"resetScores"})}else{r.dataset.ok=1;r.textContent="Segur? Toca per confirmar"}};
     bindTake();return;
   }
-  const q=qById(s.qid);
+  const q=qOf(s);
   if(ph==="answer"){
     if(!prev.startsWith("answer|"+s.id))beep(880,.2);
     P.innerHTML=H+`<form id="pa" class="qcard"><div style="width:100%;max-width:560px">
@@ -582,6 +608,7 @@ function draw(){
     $("#pa").onsubmit=async e=>{e.preventDefault();const text=String(new FormData(e.target).get("t")||"").trim();if(!text)return;const m=$("#pm");m.textContent="Enviant…";busy=true;
       try{J=await api({action:"answer",id:s.id,text});m.textContent="Resposta enviada ✓ Pots corregir-la fins que s'acabi el temps.";e.target.querySelector(".send").textContent="Corregir resposta";buzz(40)}
       catch(err){m.textContent=err.message==="late"?"S'ha acabat el temps.":"No s'ha pogut enviar. Torna-ho a provar."}finally{busy=false}};
+    live(ph);
     const en=$("#qEnd");if(en)en.onclick=()=>{if(en.dataset.ok)act({action:"end",id:s.id});else{en.dataset.ok=1;en.textContent=`Segur? Hi ha ${J.count} ${J.count===1?"resposta":"respostes"}`}};
     return;
   }

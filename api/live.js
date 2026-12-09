@@ -14,6 +14,8 @@
 //   reveal { id, i }                (control) revela l'autor; punts als que l'han encertat
 //   next { id, i }                  (control) resposta següent
 //   resetScores                     (control) classificació i preguntes fetes a zero
+//   final / lobby                   (control) ensenya el podi a tothom / torna a la llista de preguntes
+//   start admet qid "custom" amb { text } per a una pregunta inventada al moment
 
 const QIDS = ["concert", "petit", "feina", "mania", "plat", "secret"];
 const TTL = 60 * 60 * 48;
@@ -27,6 +29,7 @@ const K = {
   pts: "qq:pts",
   asked: "qq:asked",
   host: "qq:host",
+  seen: "qq:seen",
 };
 
 // Funciona amb Upstash (KV_REST_API_URL / UPSTASH_REDIS_REST_URL) o amb qualsevol Redis (REDIS_URL / KV_URL).
@@ -90,15 +93,20 @@ async function scores(c) {
 async function view(c, name, now) {
   let s = await advance(c, await getState(c), now);
   const me = keyOf(name);
+  if (me) { await redis(c, ["HSET", K.seen, me, JSON.stringify({ name: clean(name, 40), t: now })]); await redis(c, ["EXPIRE", K.seen, TTL]); }
+  const online = Object.values(hash(await redis(c, ["HGETALL", K.seen]))).map(parse)
+    .filter(x => x && now - x.t < 15000).map(x => x.name).sort((a, b) => a.localeCompare(b));
   const host = parse(await redis(c, ["GET", K.host]));
-  const out = { ok: true, now, state: null, scores: await scores(c), asked: (await redis(c, ["SMEMBERS", K.asked])) || [], host: host ? host.name : "", amHost: !!host && host.k === me };
+  const out = { ok: true, now, state: null, scores: await scores(c), asked: (await redis(c, ["SMEMBERS", K.asked])) || [], host: host ? host.name : "", amHost: !!host && host.k === me, online };
   if (!s) return out;
-  out.state = { id: s.id, qid: s.qid, ends: s.ends, phase: s.phase, i: s.i, stage: s.stage || 0 };
+  out.state = { id: s.id, qid: s.qid, qtext: s.qtext || "", ends: s.ends, phase: s.phase, i: s.i, stage: s.stage || 0 };
+  if (s.phase === "final") return out;
   const ans = hash(await redis(c, ["HGETALL", K.ans(s.id)]));
   const people = Object.entries(ans).map(([k, v]) => ({ k, ...parse(v) }));
   out.count = people.length;
   if (s.phase === "answer") {
     out.mine = ans[me] ? parse(ans[me]).text : "";
+    out.answered = people.map(p => p.name);
     return out;
   }
   const order = parse(await redis(c, ["GET", K.order(s.id)])) || [];
@@ -143,7 +151,7 @@ module.exports = async (req, res) => {
     const same = s && s.id === b.id;
     const me = keyOf(b.name), host = parse(await redis(c, ["GET", K.host]));
     const isHost = !!host && host.k === me;
-    const HOST_ONLY = ["start", "end", "votes", "reveal", "next", "resetScores"];
+    const HOST_ONLY = ["start", "end", "votes", "reveal", "next", "resetScores", "final", "lobby"];
     if (HOST_ONLY.includes(b.action) && !isHost) return res.status(403).json({ ok: false, error: "host" });
 
     switch (b.action) {
@@ -155,11 +163,12 @@ module.exports = async (req, res) => {
         break;
       }
       case "start": {
-        if (!QIDS.includes(b.qid)) return res.status(400).json({ ok: false, error: "qid" });
+        const qtext = b.qid === "custom" ? clean(b.text, 120) : "";
+        if (!QIDS.includes(b.qid) && !qtext) return res.status(400).json({ ok: false, error: "qid" });
         if (s && s.phase === "answer" && !b.force) return res.status(409).json({ ok: false, error: "busy" });
         const secs = Math.min(300, Math.max(20, Number(b.secs) || 90));
-        await redis(c, ["SADD", K.asked, b.qid]);
-        await putState(c, { id: now.toString(36) + Math.random().toString(36).slice(2, 6), qid: b.qid, ends: now + secs * 1000, phase: "answer" });
+        if (!qtext) await redis(c, ["SADD", K.asked, b.qid]);
+        await putState(c, { id: now.toString(36) + Math.random().toString(36).slice(2, 6), qid: qtext ? "custom" : b.qid, qtext, ends: now + secs * 1000, phase: "answer" });
         break;
       }
       case "answer": {
@@ -209,6 +218,14 @@ module.exports = async (req, res) => {
         if (s.i + 1 < order.length) Object.assign(s, { i: s.i + 1, stage: 0 });
         else s.phase = "summary";
         await putState(c, s);
+        break;
+      }
+      case "final": {
+        if (!s || s.phase !== "answer") await putState(c, { id: "final" + now.toString(36), phase: "final" });
+        break;
+      }
+      case "lobby": {
+        if (s && s.phase === "final") await redis(c, ["DEL", K.state]);
         break;
       }
       case "resetScores": {
