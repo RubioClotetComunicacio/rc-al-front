@@ -119,6 +119,13 @@ padding:max(14px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bot
 .ov input:focus,.ov textarea:focus{border-color:var(--pass);outline:0}
 .ov .send{margin-top:20px;width:100%;border:0;border-radius:999px;padding:16px;min-height:54px;font-weight:800;font-size:18px;background:var(--red);color:var(--ink)}
 .ov .msg{margin-top:12px;font-weight:800;color:var(--pass)}
+.ctrl{margin-top:22px;border:2px dashed var(--pass);border-radius:18px;padding:12px;display:grid;gap:8px;justify-items:center}
+.ctrl>span{font-size:13px;font-weight:800;color:var(--pass)}
+.ctrl button{border:0;border-radius:999px;padding:14px 22px;min-height:52px;font-weight:800;font-size:18px;background:var(--pass);color:var(--ink)}
+.votes{display:grid;gap:8px;text-align:left}
+.votes div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;background:rgba(255,255,255,.08);border-radius:14px;padding:10px 14px}
+.votes b{font-family:"Archivo Black";font-weight:400;font-size:22px}.votes span{font-weight:800;color:var(--pass);align-self:center}
+.votes small{grid-column:1/3;opacity:.75;font-size:14px}
 .qcard{flex:1;display:grid;place-items:center;text-align:center;padding:10px 0}
 .qcard .lead{font-weight:800;font-size:clamp(18px,4vw,26px);opacity:.75;margin-bottom:12px}
 .qcard .ans{font-family:"Archivo Black";font-size:clamp(28px,min(8vw,9vh),72px);line-height:1.08;overflow-wrap:anywhere;text-wrap:balance}
@@ -200,14 +207,14 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
   <div class="hero"><div><h1>Qui és qui?</h1>
     <p style="margin-bottom:0">Surt una pregunta, tothom la respon des del seu mòbil i, quan s'acaba el temps, endevineu de qui és cada resposta.</p></div></div>
   <div class="qside">
-    <button class="cat play" id="qGo"><span><b>Jugar</b><small>Tothom entra des del seu mòbil, sense presentador</small></span><span class="n">→</span></button>
+    <button class="cat play" id="qGo"><span><b>Jugar</b><small>Tothom entra des del seu mòbil; una persona porta el control i també juga</small></span><span class="n">→</span></button>
   </div>
   <div class="how"><b>Com es juga</b><ol>
-    <li>Tothom toca «Jugar» i posa el seu nom.</li>
-    <li>Qualsevol tria una pregunta i surt a tots els mòbils. Cadascú hi respon; es pot corregir fins que s'acaba el temps.</li>
-    <li>Després surten les respostes una a una, sense nom, a tots els mòbils alhora. Cadascú vota de qui creu que és.</li>
-    <li>Qualsevol toca «Revelar»: surt de qui era i qui ho ha encertat guanya un punt.</li>
-    <li>Al final de cada pregunta, la llista amb totes les respostes i la classificació de la nit.</li></ol></div>
+    <li>Tothom toca «Jugar» i posa el seu nom. Una persona porta el control, però també juga.</li>
+    <li>El control llança una pregunta, que surt a tots els mòbils. Cadascú hi respon fins que s'acaba el temps (o el control l'acaba abans).</li>
+    <li>Surten les respostes una a una, sense nom. Cadascú vota de qui creu que és.</li>
+    <li>El control ensenya els vots a tothom: és el moment de dir-ho en veu alta i que l'autor ho confessi.</li>
+    <li>Després revela qui és: qui l'ha encertat guanya un punt. Al final, totes les respostes i la classificació.</li></ol></div>
 </main>
 
 <main class="wrap" id="menu" hidden>
@@ -527,29 +534,39 @@ async function refresh(){
   draw();
 }
 async function act(body){busy=true;try{J=await api(body)}catch(e){J=J}finally{busy=false}draw()}
+const linkBtn=(id,t)=>`<button type="button" id="${id}" style="background:none;border:0;color:inherit;text-decoration:underline;font:inherit;min-height:44px">${t}</button>`;
+const ctrlBar=(html)=>J.amHost?`<div class="ctrl"><span>Tu portes el control</span>${html}</div>`:"";
 function draw(){
   if(!P.classList.contains("on"))return;
   const s=J.state,ph=!s?"lobby":s.phase==="answer"&&left(s)<=0?"wait":s.phase;
-  const key=[ph,s&&s.id,s&&s.i,s&&s.shown,J.myVote,ph==="lobby"||ph==="summary"?JSON.stringify([J.scores,J.asked]):""].join("|");
-  if(key===rkey){ // només actualitzem els comptadors
+  const key=[ph,s&&s.id,s&&s.i,s&&s.stage,J.myVote,J.host,J.amHost,ph==="lobby"||ph==="summary"?JSON.stringify([J.scores,J.asked]):""].join("|");
+  if(key===rkey){
     const c=$("#qc");if(c)c.textContent=ph==="reveal"?`${J.votes} ${J.votes===1?"vot":"vots"}`:`${J.count} ${J.count===1?"resposta":"respostes"}`;return}
   const prev=rkey;rkey=key;
-  const H=top("Qui és qui? · "+esc(me));
+  const H=top("Qui és qui? · "+esc(me)+(J.amHost?" ★":""));
+  const who=J.host?`Porta el control: <b>${esc(J.host)}</b>`:"Ningú porta el control";
+  const take=J.amHost?"":` · ${linkBtn("qTake",J.host?"Agafar el control":"Portar-lo jo")}`;
+  const bindTake=()=>{const t=$("#qTake");if(t)t.onclick=()=>{if(J.host&&!t.dataset.ok){t.dataset.ok=1;t.textContent="Segur? "+J.host+" el deixarà de portar";return}act({action:"claim",force:true})}};
   if(ph==="lobby"||ph==="summary"){
     const q=s&&qById(s.qid),done=new Set(J.asked||[]);
+    const list=J.amHost?`<p class="lead" style="margin:16px 0 8px">${ph==="summary"?"Llança la pregunta següent:":"Llança la primera pregunta:"}</p>
+      <div class="qbtns" style="justify-content:flex-start;margin-bottom:12px">${[60,90,120].map(v=>`<button class="${v==secs?"":"ghost"}" data-secs="${v}">${v} s</button>`).join("")}</div>
+      <div style="display:grid;gap:10px">${QS.map(x=>`<button class="send" style="margin:0;text-align:left;padding:16px 20px;${done.has(x.id)?"opacity:.55":""}" data-q="${x.id}">${done.has(x.id)?"✓ ":""}${esc(x.q)}</button>`).join("")}</div>`
+      :J.host?`<div class="qcard" style="padding:26px 0"><div><div class="ans" style="font-size:clamp(24px,6vw,36px)">Esperant que ${esc(J.host)} llanci ${ph==="summary"?"la següent pregunta":"la pregunta"}…</div></div></div>`
+      :`<div class="qcard" style="padding:22px 0"><div><div class="ans" style="font-size:clamp(24px,6vw,36px)">Algú ha de portar el control</div>
+        <p class="lead" style="margin-top:10px">Llança les preguntes i revela les respostes, i també juga.</p>
+        <div class="qbtns" style="margin-top:14px"><button id="qClaim">Portar-lo jo</button></div></div></div>`;
     P.innerHTML=H+`<div style="max-width:640px;width:100%;margin:8px auto 0">
       ${ph==="summary"?`<div class="lead" style="opacity:.75">${esc(q.q)}</div><ul style="list-style:none;padding:0;margin:8px 0 14px">${(J.all||[]).map(a=>`<li style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.15)"><b style="color:var(--pass)">${esc(a.name)}:</b> ${esc(a.text)}</li>`).join("")||"<li>Ningú ha respost 😅</li>"}</ul>`:""}
+      ${list}
       ${board(J.scores)}
-      <p class="lead" style="margin:16px 0 8px">${ph==="summary"?"Una altra pregunta? Qualsevol la pot llançar:":"Qualsevol de vosaltres pot llançar la pregunta:"}</p>
-      <div class="qbtns" style="justify-content:flex-start;margin-bottom:12px">${[60,90,120].map(v=>`<button class="${v==secs?"":"ghost"}" data-secs="${v}">${v} s</button>`).join("")}</div>
-      <div style="display:grid;gap:10px">${QS.map(x=>`<button class="send" style="margin:0;text-align:left;padding:16px 20px;${done.has(x.id)?"opacity:.55":""}" data-q="${x.id}">${done.has(x.id)?"✓ ":""}${esc(x.q)}</button>`).join("")}</div>
-      <p class="mini" style="margin-top:16px;opacity:.75">No ets ${esc(me)}? <button id="qWho" style="background:none;border:0;color:inherit;text-decoration:underline;font:inherit;min-height:44px">Canviar el nom</button>
-      ${J.scores&&J.scores.length?` · <button id="qRst" style="background:none;border:0;color:inherit;text-decoration:underline;font:inherit;min-height:44px">Començar de zero (punts i preguntes)</button>`:""}</p></div>`;
+      <p class="mini" style="margin-top:16px;opacity:.75">${who}${take} · ${linkBtn("qWho","Canviar el meu nom")}${J.amHost&&(J.scores.length||done.size)?" · "+linkBtn("qRst","Començar de zero (punts i preguntes)"):""}</p></div>`;
     P.querySelectorAll("[data-secs]").forEach(b=>b.onclick=()=>{secs=+b.dataset.secs;store.set("rc.qsecs",secs);rkey="";draw()});
     P.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{beep(880,.2);act({action:"start",qid:b.dataset.q,secs})});
+    const c=$("#qClaim");if(c)c.onclick=()=>act({action:"claim"});
     $("#qWho").onclick=()=>{me="";store.set("rc.qname","");stopLoops();qEnter()};
     const r=$("#qRst");if(r)r.onclick=()=>{if(r.dataset.ok){act({action:"resetScores"})}else{r.dataset.ok=1;r.textContent="Segur? Toca per confirmar"}};
-    return;
+    bindTake();return;
   }
   const q=qById(s.qid);
   if(ph==="answer"){
@@ -560,39 +577,49 @@ function draw(){
       <textarea name="t" maxlength="200" placeholder="La teva resposta" style="font-size:18px;min-height:90px;margin-top:16px;text-align:left">${esc(J.mine||"")}</textarea>
       <button class="send">${J.mine?"Corregir resposta":"Enviar"}</button>
       <div class="msg" id="pm" role="status">${J.mine?"Resposta enviada ✓":""}</div>
-      <p class="lead" style="margin-top:10px"><span id="qc">${J.count} ${J.count===1?"resposta":"respostes"}</span> · <button type="button" id="qEnd" style="background:none;border:0;color:inherit;text-decoration:underline;font:inherit;min-height:44px">Ja hem respost tots</button></p></div></form>`;
+      <p class="lead" style="margin-top:10px"><span id="qc">${J.count} ${J.count===1?"resposta":"respostes"}</span></p>
+      ${ctrlBar(`<button type="button" id="qEnd">Acabar el temps ara</button>`)}</div></form>`;
     $("#pa").onsubmit=async e=>{e.preventDefault();const text=String(new FormData(e.target).get("t")||"").trim();if(!text)return;const m=$("#pm");m.textContent="Enviant…";busy=true;
       try{J=await api({action:"answer",id:s.id,text});m.textContent="Resposta enviada ✓ Pots corregir-la fins que s'acabi el temps.";e.target.querySelector(".send").textContent="Corregir resposta";buzz(40)}
       catch(err){m.textContent=err.message==="late"?"S'ha acabat el temps.":"No s'ha pogut enviar. Torna-ho a provar."}finally{busy=false}};
-    $("#qEnd").onclick=e=>{if(e.target.dataset.ok)act({action:"end",id:s.id});else{e.target.dataset.ok=1;e.target.textContent="Segur? Toca per tancar les respostes"}};
+    const en=$("#qEnd");if(en)en.onclick=()=>{if(en.dataset.ok)act({action:"end",id:s.id});else{en.dataset.ok=1;en.textContent=`Segur? Hi ha ${J.count} ${J.count===1?"resposta":"respostes"}`}};
     return;
   }
   if(ph==="wait"){P.innerHTML=H+`<div class="qcard"><div><div class="ans">Temps!</div><p class="lead" style="margin-top:12px">Barrejant les respostes…</p></div></div>`;return}
   // reveal
-  const it=J.item||{},n=`${s.i+1} de ${J.total}`;
-  if(!s.shown){
-    const others=(J.players||[]).filter(p=>p.name!==me);
-    P.innerHTML=H+`<div class="qcard"><div style="width:100%;max-width:640px">
-      <div class="lead">${esc(q.lead)} <span style="opacity:.6">· ${n}</span></div><div class="ans pop">«${esc(it.text)}»</div>
+  const it=J.item||{},n=`${s.i+1} de ${J.total}`,st=s.stage||0;
+  const card=`<div class="lead">${esc(q.lead)} <span style="opacity:.6">· ${n}</span></div><div class="ans${st===0?" pop":""}">«${esc(it.text)}»</div>`;
+  if(st===0){
+    const others=(J.players||[]).filter(p=>p.name!==me),missing=Math.max(0,(J.players||[]).length-1-J.votes);
+    P.innerHTML=H+`<div class="qcard"><div style="width:100%;max-width:640px">${card}
       ${it.mine?`<p class="lead" style="margin-top:20px;color:var(--pass)">És la teva! Fes cara de pòquer 😶</p>`:
-      `<p class="lead" style="margin:20px 0 10px">De qui creus que és?</p><div class="qbtns">${others.map(p=>`<button class="${J.myVote===p.k?"":"ghost"}" data-v="${esc(p.name)}">${esc(p.name)}</button>`).join("")}</div>`}
-      <p class="lead" style="margin-top:16px"><span id="qc">${J.votes} ${J.votes===1?"vot":"vots"}</span></p>
-      <div class="qbtns" style="margin-top:6px"><button id="qRev">Revelar</button></div></div></div>`;
+      `<p class="lead" style="margin:20px 0 10px">De qui creus que és?</p><div class="qbtns">${others.map(p=>`<button class="${J.myVote===p.k?"":"ghost"}" data-v="${esc(p.name)}">${J.myVote===p.k?"✓ ":""}${esc(p.name)}</button>`).join("")}</div>`}
+      <p class="lead" style="margin-top:16px"><span id="qc">${J.votes} ${J.votes===1?"vot":"vots"}</span>${J.amHost?"":" · el control ensenyarà els vots"}</p>
+      ${ctrlBar(`<button id="qShow">Tancar i ensenyar els vots</button>`)}</div></div>`;
     P.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{buzz(30);act({action:"vote",id:s.id,i:s.i,guess:b.dataset.v})});
-    $("#qRev").onclick=e=>{const missing=Math.max(0,(J.players||[]).length-1-J.votes);
-      if(missing&&!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent=`Falten ${missing} ${missing===1?"vot":"vots"} · Revelar igualment`;return}
-      act({action:"reveal",id:s.id,i:s.i})};
+    const sh=$("#qShow");if(sh)sh.onclick=()=>{const m=Math.max(0,(J.players||[]).length-1-J.votes);if(m&&!sh.dataset.ok){sh.dataset.ok=1;sh.textContent=`Falten ${m} ${m===1?"vot":"vots"} · Ensenyar igualment`;return}act({action:"votes",id:s.id,i:s.i})};
+    return;
+  }
+  if(st===1){
+    if(!prev.includes("|1|"))beep(520,.15);
+    const groups={};for(const v of J.voteList||[])(groups[v.guess]=groups[v.guess]||[]).push(v.name);
+    const g=Object.entries(groups).sort((a,b)=>b[1].length-a[1].length);
+    P.innerHTML=H+`<div class="qcard"><div style="width:100%;max-width:640px">${card}
+      <p class="lead" style="margin:18px 0 8px">Això és el que penseu:</p>
+      <div class="votes">${g.map(([who,ns])=>`<div><b>${esc(who)}</b><span>${ns.length} ${ns.length===1?"vot":"vots"}</span><small>${ns.map(esc).join(", ")}</small></div>`).join("")||"<p class='lead'>Ningú ha votat!</p>"}</div>
+      <p class="ans" style="font-size:clamp(22px,5.5vw,32px);margin-top:18px;color:var(--pass)">Qui l'ha escrit? Que ho confessi! 🙋</p>
+      ${ctrlBar(`<button id="qRev">Revelar qui és</button>`)}</div></div>`;
+    const rv=$("#qRev");if(rv)rv.onclick=()=>act({action:"reveal",id:s.id,i:s.i});
     return;
   }
   const right=it.right||[],iWon=right.includes(me);
   beep(660,.09);setTimeout(()=>beep(990,.2),90);if(iWon){confetti();buzz(120)}
-  P.innerHTML=H+`<div class="qcard"><div style="width:100%;max-width:640px">
-    <div class="lead">${esc(q.lead)} <span style="opacity:.6">· ${n}</span></div><div class="ans">«${esc(it.text)}»</div>
+  P.innerHTML=H+`<div class="qcard"><div style="width:100%;max-width:640px">${card}
     <p class="lead" style="margin:20px 0 4px">És de…</p><div class="who pop">${esc(it.name||"")}</div>
     <p class="lead" style="margin-top:14px">${right.length?"L'han encertat: "+right.map(esc).join(", "):"No l'ha encertat ningú!"}</p>
     ${it.mine?"":`<p class="lead" style="color:${iWon?"var(--ok)":"var(--pass)"}">${iWon?"Tu també! +1 punt":J.myVote?"Tu no l'has encertat":"No has votat"}</p>`}
-    <div class="qbtns" style="margin-top:16px"><button id="qNext">${s.i+1<J.total?"Següent resposta":"Veure-les totes"}</button></div></div></div>`;
-  $("#qNext").onclick=()=>{fxStop();act({action:"next",id:s.id,i:s.i})};
+    ${ctrlBar(`<button id="qNext">${s.i+1<J.total?"Següent resposta":"Veure-les totes"}</button>`)}</div></div>`;
+  const nx=$("#qNext");if(nx)nx.onclick=()=>{fxStop();act({action:"next",id:s.id,i:s.i})};
 }
 $("#qGo").onclick=qEnter;
 

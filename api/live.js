@@ -1,16 +1,19 @@
-// «Qui és qui?» en directe, sense presentador: tots els mòbils veuen el mateix
-// i qualsevol pot llançar la pregunta, revelar o passar a la següent.
-// Fases: answer (tothom respon) → reveal (una resposta rere l'altra, tothom vota) → summary
+// «Qui és qui?» en directe. Una persona porta el control (i també juga):
+// llança les preguntes, acaba el temps, ensenya els vots i revela qui és.
+// Fases: answer (tothom respon) → reveal, resposta a resposta:
+//   stage 0 tothom vota · stage 1 es veuen els vots · stage 2 es revela l'autor → summary
 //
 // GET  /api/live?name=X  → estat comú + el que pot veure aquest jugador
-// POST /api/live { action, ... }
-//   start  { qid, secs }            llança una pregunta (si no n'hi ha cap en marxa)
-//   answer { id, name, text }       resposta (es pot corregir fins al final)
-//   end    { id }                   acaba el temps ara
-//   vote   { id, i, name, guess }   vot de qui és la resposta i
-//   reveal { id, i }                revela l'autor de la resposta i (punts als que l'encerten)
-//   next   { id, i }                passa a la resposta següent
-//   resetScores                     posa la classificació i les preguntes fetes a zero
+// POST /api/live { action, name, ... }
+//   claim { force }                 passar a portar el control
+//   start { qid, secs }             (control) llança una pregunta
+//   answer { id, text }             resposta (es pot corregir fins al final)
+//   end { id }                      (control) acaba el temps ara
+//   vote { id, i, guess }           vot de qui és la resposta i
+//   votes { id, i }                 (control) tanca la votació i ensenya els vots
+//   reveal { id, i }                (control) revela l'autor; punts als que l'han encertat
+//   next { id, i }                  (control) resposta següent
+//   resetScores                     (control) classificació i preguntes fetes a zero
 
 const QIDS = ["concert", "petit", "feina", "mania", "plat", "secret"];
 const TTL = 60 * 60 * 48;
@@ -23,6 +26,7 @@ const K = {
   award: (id, i) => `qq:award:${id}:${i}`,
   pts: "qq:pts",
   asked: "qq:asked",
+  host: "qq:host",
 };
 
 // Funciona amb Upstash (KV_REST_API_URL / UPSTASH_REDIS_REST_URL) o amb qualsevol Redis (REDIS_URL / KV_URL).
@@ -71,7 +75,7 @@ async function advance(c, s, now) {
   const order = parse(await redis(c, ["GET", K.order(s.id)])) || [];
   const fresh = await getState(c);
   if (fresh && fresh.id === s.id && fresh.phase === "answer") {
-    Object.assign(fresh, order.length ? { phase: "reveal", i: 0, shown: false } : { phase: "summary" });
+    Object.assign(fresh, order.length ? { phase: "reveal", i: 0, stage: 0 } : { phase: "summary" });
     await putState(c, fresh);
     return fresh;
   }
@@ -86,9 +90,10 @@ async function scores(c) {
 async function view(c, name, now) {
   let s = await advance(c, await getState(c), now);
   const me = keyOf(name);
-  const out = { ok: true, now, state: null, scores: await scores(c), asked: (await redis(c, ["SMEMBERS", K.asked])) || [] };
+  const host = parse(await redis(c, ["GET", K.host]));
+  const out = { ok: true, now, state: null, scores: await scores(c), asked: (await redis(c, ["SMEMBERS", K.asked])) || [], host: host ? host.name : "", amHost: !!host && host.k === me };
   if (!s) return out;
-  out.state = { id: s.id, qid: s.qid, ends: s.ends, phase: s.phase, i: s.i, shown: s.shown };
+  out.state = { id: s.id, qid: s.qid, ends: s.ends, phase: s.phase, i: s.i, stage: s.stage || 0 };
   const ans = hash(await redis(c, ["HGETALL", K.ans(s.id)]));
   const people = Object.entries(ans).map(([k, v]) => ({ k, ...parse(v) }));
   out.count = people.length;
@@ -105,7 +110,11 @@ async function view(c, name, now) {
     out.item = { text: cur ? cur.text : "", mine: order[s.i] === me };
     out.votes = Object.keys(votes).length;
     out.myVote = votes[me] ? parse(votes[me]).guess : "";
-    if (s.shown && cur) {
+    if (s.stage >= 1) {
+      const nameOf = k => (people.find(p => p.k === k) || {}).name || k;
+      out.voteList = Object.values(votes).map(parse).filter(Boolean).map(v => ({ name: v.name, guess: nameOf(v.guess) }));
+    }
+    if (s.stage >= 2 && cur) {
       out.item.name = cur.name;
       out.item.right = Object.values(votes).map(parse).filter(v => v && v.guess === cur.k).map(v => v.name);
     }
@@ -132,11 +141,22 @@ module.exports = async (req, res) => {
     b = b || {};
     const s = await advance(c, await getState(c), now);
     const same = s && s.id === b.id;
+    const me = keyOf(b.name), host = parse(await redis(c, ["GET", K.host]));
+    const isHost = !!host && host.k === me;
+    const HOST_ONLY = ["start", "end", "votes", "reveal", "next", "resetScores"];
+    if (HOST_ONLY.includes(b.action) && !isHost) return res.status(403).json({ ok: false, error: "host" });
 
     switch (b.action) {
+      case "claim": {
+        const name = clean(b.name, 40);
+        if (!name) return res.status(400).json({ ok: false });
+        if (host && !b.force && host.k !== me) return res.status(409).json({ ok: false, error: "taken" });
+        await redis(c, ["SET", K.host, JSON.stringify({ k: me, name }), "EX", TTL]);
+        break;
+      }
       case "start": {
         if (!QIDS.includes(b.qid)) return res.status(400).json({ ok: false, error: "qid" });
-        if (s && s.phase !== "summary" && !b.force) return res.status(409).json({ ok: false, error: "busy" });
+        if (s && s.phase === "answer" && !b.force) return res.status(409).json({ ok: false, error: "busy" });
         const secs = Math.min(300, Math.max(20, Number(b.secs) || 90));
         await redis(c, ["SADD", K.asked, b.qid]);
         await putState(c, { id: now.toString(36) + Math.random().toString(36).slice(2, 6), qid: b.qid, ends: now + secs * 1000, phase: "answer" });
@@ -157,15 +177,19 @@ module.exports = async (req, res) => {
         break;
       }
       case "vote": {
-        if (!same || s.phase !== "reveal" || s.i !== b.i || s.shown) return res.status(409).json({ ok: false, error: "late" });
+        if (!same || s.phase !== "reveal" || s.i !== b.i || (s.stage || 0) > 0) return res.status(409).json({ ok: false, error: "late" });
         const name = clean(b.name, 40);
         if (!name || !b.guess) return res.status(400).json({ ok: false });
         await redis(c, ["HSET", K.votes(s.id, s.i), keyOf(name), JSON.stringify({ name, guess: keyOf(b.guess) })]);
         await redis(c, ["EXPIRE", K.votes(s.id, s.i), TTL]);
         break;
       }
+      case "votes": {
+        if (same && s.phase === "reveal" && s.i === b.i && !(s.stage > 0)) { s.stage = 1; await putState(c, s); }
+        break;
+      }
       case "reveal": {
-        if (!same || s.phase !== "reveal" || s.i !== b.i) break;
+        if (!same || s.phase !== "reveal" || s.i !== b.i || s.stage !== 1) break;
         if (await redis(c, ["SET", K.award(s.id, s.i), "1", "NX", "EX", TTL])) {
           const order = parse(await redis(c, ["GET", K.order(s.id)])) || [];
           const votes = Object.values(hash(await redis(c, ["HGETALL", K.votes(s.id, s.i)]))).map(parse).filter(Boolean);
@@ -175,14 +199,14 @@ module.exports = async (req, res) => {
             old.p += 1; old.name = v.name;
             await redis(c, ["HSET", K.pts, k, JSON.stringify(old)]);
           }
-          s.shown = true; await putState(c, s);
+          s.stage = 2; await putState(c, s);
         }
         break;
       }
       case "next": {
-        if (!same || s.phase !== "reveal" || s.i !== b.i || !s.shown) break;
+        if (!same || s.phase !== "reveal" || s.i !== b.i || s.stage !== 2) break;
         const order = parse(await redis(c, ["GET", K.order(s.id)])) || [];
-        if (s.i + 1 < order.length) Object.assign(s, { i: s.i + 1, shown: false });
+        if (s.i + 1 < order.length) Object.assign(s, { i: s.i + 1, stage: 0 });
         else s.phase = "summary";
         await putState(c, s);
         break;
