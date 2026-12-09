@@ -14,9 +14,11 @@
 //   reveal { id, i }                (control) revela l'autor; punts als que l'han encertat
 //   next { id, i }                  (control) resposta següent
 //   resetScores                     (control) classificació i preguntes fetes a zero
+//   react { emoji }                 reacció que surt flotant a tots els mòbils
 //   final / lobby                   (control) ensenya el podi a tothom / torna a la llista de preguntes
 //   start admet qid "custom" amb { text } per a una pregunta inventada al moment
 
+const EMOJIS = ["😂", "😱", "🔥", "👏", "🤔", "❤️"];
 const QIDS = ["concert", "petit", "feina", "mania", "talent", "plat", "serie", "odi", "por", "altra", "dibuix", "secret"];
 const TTL = 60 * 60 * 48;
 const GRACE = 4000;
@@ -30,6 +32,7 @@ const K = {
   asked: "qq:asked",
   host: "qq:host",
   seen: "qq:seen",
+  react: "qq:react",
 };
 
 // Funciona amb Upstash (KV_REST_API_URL / UPSTASH_REDIS_REST_URL) o amb qualsevol Redis (REDIS_URL / KV_URL).
@@ -98,6 +101,7 @@ async function view(c, name, now) {
     .filter(x => x && now - x.t < 15000).map(x => x.name).sort((a, b) => a.localeCompare(b));
   const host = parse(await redis(c, ["GET", K.host]));
   const out = { ok: true, now, state: null, scores: await scores(c), asked: (await redis(c, ["SMEMBERS", K.asked])) || [], host: host ? host.name : "", amHost: !!host && host.k === me, online };
+  out.reacts = ((await redis(c, ["LRANGE", K.react, 0, 30])) || []).map(parse).filter(r => r && now - r.t < 8000);
   if (!s) return out;
   out.state = { id: s.id, qid: s.qid, qtext: s.qtext || "", ends: s.ends, phase: s.phase, i: s.i, stage: s.stage || 0 };
   if (s.phase === "final") return out;
@@ -125,6 +129,7 @@ async function view(c, name, now) {
     if (s.stage >= 2 && cur) {
       out.item.name = cur.name;
       out.item.right = Object.values(votes).map(parse).filter(v => v && v.guess === cur.k).map(v => v.name);
+      out.item.fooled = Object.keys(votes).length > 0 && out.item.right.length === 0;
     }
   }
   if (s.phase === "summary") {
@@ -202,11 +207,17 @@ module.exports = async (req, res) => {
         if (await redis(c, ["SET", K.award(s.id, s.i), "1", "NX", "EX", TTL])) {
           const order = parse(await redis(c, ["GET", K.order(s.id)])) || [];
           const votes = Object.values(hash(await redis(c, ["HGETALL", K.votes(s.id, s.i)]))).map(parse).filter(Boolean);
-          for (const v of votes) {
-            if (v.guess !== order[s.i]) continue;
-            const k = keyOf(v.name), old = parse(await redis(c, ["HGET", K.pts, k])) || { name: v.name, p: 0 };
-            old.p += 1; old.name = v.name;
+          const add = async (name, n) => {
+            const k = keyOf(name), old = parse(await redis(c, ["HGET", K.pts, k])) || { name, p: 0 };
+            old.p += n; old.name = name;
             await redis(c, ["HSET", K.pts, k, JSON.stringify(old)]);
+          };
+          const right = votes.filter(v => v.guess === order[s.i]);
+          for (const v of right) await add(v.name, 1);
+          // si hi ha vots i ningú l'encerta, l'autor guanya un punt per haver-los enganyat
+          if (votes.length && !right.length) {
+            const a = parse(await redis(c, ["HGET", K.ans(s.id), order[s.i]]));
+            if (a) await add(a.name, 1);
           }
           s.stage = 2; await putState(c, s);
         }
@@ -226,6 +237,13 @@ module.exports = async (req, res) => {
       }
       case "lobby": {
         if (s && s.phase === "final") await redis(c, ["DEL", K.state]);
+        break;
+      }
+      case "react": {
+        if (!EMOJIS.includes(b.emoji)) return res.status(400).json({ ok: false });
+        await redis(c, ["LPUSH", K.react, JSON.stringify({ e: b.emoji, n: clean(b.name, 40), t: now, r: Math.random().toString(36).slice(2, 7) })]);
+        await redis(c, ["LTRIM", K.react, 0, 40]);
+        await redis(c, ["EXPIRE", K.react, TTL]);
         break;
       }
       case "resetScores": {

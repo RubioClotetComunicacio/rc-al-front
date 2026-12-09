@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>RC al Front</title>
-<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Una portada amb dos jocs. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació, rànquing de jugadors, mode per equips amb marcador, reptes sorpresa, podi final i un segon joc en directe, Qui és qui?, on tothom respon una pregunta des del mòbil, vota de qui és cada resposta i suma punts, amb podi final. Es pot instal·lar a la pantalla d'inici com una app.">
+<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Una portada amb dos jocs. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació, rànquing de jugadors, mode per equips amb marcador, reptes sorpresa, podi final i un segon joc en directe, Qui és qui?, on tothom respon una pregunta des del mòbil, vota de qui és cada resposta i suma punts, amb podi final i reaccions amb emojis. Es pot instal·lar a la pantalla d'inici com una app.">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ff3b2f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -97,7 +97,8 @@ border:3px solid var(--line);border-radius:22px;padding:24px 24px;min-height:130
 .game b{font-family:"Archivo Black";font-weight:400;font-size:clamp(32px,9vw,48px);line-height:1.05}
 .game small{grid-column:1;font-size:16px;font-weight:600;margin-top:6px;opacity:.8}
 .game span{grid-row:1/3;grid-column:2;font-family:"Archivo Black";font-size:40px}
-.g1{background:var(--paper)}.g2{background:var(--pass)}
+.g1{background:var(--paper)}
+.game small .hl{display:block;font-weight:800;margin-top:4px}.game small .hl:empty{display:none}.g2{background:var(--pass)}
 .back{display:inline-flex;align-items:center;min-height:44px;font-weight:800;color:inherit;text-decoration:none;margin-bottom:6px}
 .qside{display:grid;gap:14px;margin-top:8px}
 .qside .cat b{font-size:30px}
@@ -122,6 +123,13 @@ padding:max(14px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bot
 .onl{line-height:2}.pill{display:inline-block;background:rgba(255,255,255,.1);border-radius:999px;padding:0 10px;margin:0 4px 4px 0;font-weight:700}.pill.h{color:var(--pass)}
 .cus{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}
 .cus input{margin:0}.cus button{border:0;border-radius:999px;padding:0 18px;min-height:48px;font-weight:800;background:var(--paper);color:var(--ink)}
+.reb{position:sticky;bottom:0;display:flex;justify-content:center;gap:6px;padding:10px 0 4px;margin-top:auto;background:linear-gradient(transparent,var(--ink) 30%)}
+.reb button{background:rgba(255,255,255,.1);border:0;border-radius:999px;width:48px;height:48px;font-size:24px;line-height:1}
+.reb button:active{transform:scale(.9)}
+.fl{position:fixed;bottom:70px;font-size:40px;pointer-events:none;z-index:9;animation:fl 2.6s ease-out forwards}
+.fl small{display:block;font-size:11px;font-weight:800;color:var(--paper);text-align:center}
+@keyframes fl{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-30px) scale(1.1)}100%{transform:translateY(-60vh) scale(1);opacity:0}}
+@media(prefers-reduced-motion:reduce){.fl{animation-duration:.01s}}
 .ctrl{margin-top:22px;border:2px dashed var(--pass);border-radius:18px;padding:12px;display:grid;gap:8px;justify-items:center}
 .ctrl>span{font-size:13px;font-weight:800;color:var(--pass)}
 .ctrl button{border:0;border-radius:999px;padding:14px 22px;min-height:52px;font-weight:800;font-size:18px;background:var(--pass);color:var(--ink)}
@@ -201,7 +209,7 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
   <h1>Els jocs del sopar RC</h1>
   <nav class="games">
     <a class="game g1" href="#front"><b>RC al Front</b><small>El mòbil al front i endevina les paraules</small><span aria-hidden="true">→</span></a>
-    <a class="game g2" href="#qui-es-qui"><b>Qui és qui?</b><small>Tothom respon i endevineu de qui és cada resposta</small><span aria-hidden="true">→</span></a>
+    <a class="game g2" href="#qui-es-qui"><b>Qui és qui?</b><small>Tothom respon i endevineu de qui és cada resposta<span id="homeLive" class="hl"></span></small><span aria-hidden="true">→</span></a>
   </nav>
 </main>
 
@@ -545,6 +553,13 @@ async function refresh(){
 }
 async function act(body){busy=true;try{J=await api(body)}catch(e){J=J}finally{busy=false}draw()}
 const linkBtn=(id,t)=>`<button type="button" id="${id}" style="background:none;border:0;color:inherit;text-decoration:underline;font:inherit;min-height:44px">${t}</button>`;
+const EMO=["😂","😱","🔥","👏","🤔","❤️"],seenR=new Set();
+function floatEmoji(e,n){const f=document.createElement("div");f.className="fl";f.style.left=(8+Math.random()*78)+"vw";f.innerHTML=esc(e)+(n?`<small>${esc(n)}</small>`:"");document.body.appendChild(f);setTimeout(()=>f.remove(),2700)}
+function handleReacts(){for(const r of J.reacts||[]){const k=r.t+r.r;if(seenR.has(k))continue;seenR.add(k);if(r.n!==me)floatEmoji(r.e,r.n)}}
+const reactBar=()=>`<div class="reb">${EMO.map(e=>`<button type="button" data-e="${e}" aria-label="Reacció ${e}">${e}</button>`).join("")}</div>`;
+P.addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(!b)return;floatEmoji(b.dataset.e,"");buzz(15);
+  fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"react",emoji:b.dataset.e,name:me})}).then(r=>r.json()).then(j=>{if(j.reacts)for(const r of j.reacts)if(r.n===me)seenR.add(r.t+r.r)}).catch(()=>{})});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&P.classList.contains("on")&&me)refresh()});
 function live(ph){
   const c=$("#qc");
   if(c){if(ph==="reveal")c.textContent=`${J.votes} ${J.votes===1?"vot":"vots"}`;
@@ -557,13 +572,14 @@ function drawFinal(){
     <p class="lead" style="text-align:center;opacity:.8">Qui coneix millor els companys</p>
     <div class="pod">${slot(sc[1],"p2")}${slot(sc[0],"p1")}${slot(sc[2],"p3")}</div>
     ${sc.length>3?`<ol start="4" style="max-width:640px;width:100%;margin:16px auto 0;padding-left:28px">${sc.slice(3,12).map(r=>`<li style="padding:4px 0;font-weight:600">${esc(r.name)} · ${r.p}</li>`).join("")}</ol>`:""}
-    ${ctrlBar(`<button id="qBack">Tornar a les preguntes</button>`)}`;
+    ${ctrlBar(`<button id="qBack">Tornar a les preguntes</button>`)}`+reactBar();
   if(sc.length&&sc[0].p>0){confetti();beep(523,.15);setTimeout(()=>beep(659,.15),160);setTimeout(()=>beep(784,.15),320);setTimeout(()=>beep(1047,.4),480)}
   const b=$("#qBack");if(b)b.onclick=()=>{fxStop();act({action:"lobby"})};
 }
 const ctrlBar=(html)=>J.amHost?`<div class="ctrl"><span>Tu portes el control</span>${html}</div>`:"";
 function draw(){
   if(!P.classList.contains("on"))return;
+  handleReacts();
   const s=J.state,ph=!s?"lobby":s.phase==="answer"&&left(s)<=0?"wait":s.phase;
   const key=[ph,s&&s.id,s&&s.i,s&&s.stage,J.myVote,J.host,J.amHost,ph==="lobby"||ph==="summary"?JSON.stringify([J.scores,J.asked]):""].join("|");
   if(key===rkey){live(ph);return}
@@ -602,7 +618,7 @@ function draw(){
   }
   const q=qOf(s);
   if(ph==="answer"){
-    if(!prev.startsWith("answer|"+s.id))beep(880,.2);
+    if(!prev.startsWith("answer|"+s.id)){beep(880,.2);buzz([80,60,80])}
     P.innerHTML=H+`<form id="pa" class="qcard"><div style="width:100%;max-width:560px">
       <div class="who" id="qt" style="font-size:clamp(40px,12vw,72px)">${left(s)}</div>
       <div class="ans" style="font-size:clamp(26px,7vw,42px);margin-top:6px">${esc(q.q)}</div>
@@ -628,7 +644,7 @@ function draw(){
       ${it.mine?`<p class="lead" style="margin-top:20px;color:var(--pass)">És la teva! Fes cara de pòquer 😶</p>`:
       `<p class="lead" style="margin:20px 0 10px">De qui creus que és?</p><div class="qbtns">${others.map(p=>`<button class="${J.myVote===p.k?"":"ghost"}" data-v="${esc(p.name)}">${J.myVote===p.k?"✓ ":""}${esc(p.name)}</button>`).join("")}</div>`}
       <p class="lead" style="margin-top:16px"><span id="qc">${J.votes} ${J.votes===1?"vot":"vots"}</span>${J.amHost?"":" · el control ensenyarà els vots"}</p>
-      ${ctrlBar(`<button id="qShow">Tancar i ensenyar els vots</button>`)}</div></div>`;
+      ${ctrlBar(`<button id="qShow">Tancar i ensenyar els vots</button>`)}</div></div>`+reactBar();
     P.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{buzz(30);act({action:"vote",id:s.id,i:s.i,guess:b.dataset.v})});
     const sh=$("#qShow");if(sh)sh.onclick=()=>{const m=Math.max(0,(J.players||[]).length-1-J.votes);if(m&&!sh.dataset.ok){sh.dataset.ok=1;sh.textContent=`Falten ${m} ${m===1?"vot":"vots"} · Ensenyar igualment`;return}act({action:"votes",id:s.id,i:s.i})};
     return;
@@ -641,24 +657,33 @@ function draw(){
       <p class="lead" style="margin:18px 0 8px">Això és el que penseu:</p>
       <div class="votes">${g.map(([who,ns])=>`<div><b>${esc(who)}</b><span>${ns.length} ${ns.length===1?"vot":"vots"}</span><small>${ns.map(esc).join(", ")}</small></div>`).join("")||"<p class='lead'>Ningú ha votat!</p>"}</div>
       <p class="ans" style="font-size:clamp(22px,5.5vw,32px);margin-top:18px;color:var(--pass)">Qui l'ha escrit? Que ho confessi! 🙋</p>
-      ${ctrlBar(`<button id="qRev">Revelar qui és</button>`)}</div></div>`;
+      ${ctrlBar(`<button id="qRev">Revelar qui és</button>`)}</div></div>`+reactBar();
     const rv=$("#qRev");if(rv)rv.onclick=()=>act({action:"reveal",id:s.id,i:s.i});
     return;
   }
-  const right=it.right||[],iWon=right.includes(me);
+  const right=it.right||[],iWon=right.includes(me)||(it.mine&&it.fooled);
   beep(660,.09);setTimeout(()=>beep(990,.2),90);if(iWon){confetti();buzz(120)}
   P.innerHTML=H+`<div class="qcard"><div style="width:100%;max-width:640px">${card}
     <p class="lead" style="margin:20px 0 4px">És de…</p><div class="who pop">${esc(it.name||"")}</div>
-    <p class="lead" style="margin-top:14px">${right.length?"L'han encertat: "+right.map(esc).join(", "):"No l'ha encertat ningú!"}</p>
-    ${it.mine?"":`<p class="lead" style="color:${iWon?"var(--ok)":"var(--pass)"}">${iWon?"Tu també! +1 punt":J.myVote?"Tu no l'has encertat":"No has votat"}</p>`}
-    ${ctrlBar(`<button id="qNext">${s.i+1<J.total?"Següent resposta":"Veure-les totes"}</button>`)}</div></div>`;
+    <p class="lead" style="margin-top:14px">${right.length?"L'han encertat: "+right.map(esc).join(", "):it.fooled?`No l'ha encertat ningú! +1 per a ${esc(it.name||"")} per enganyar-vos 😏`:"No l'ha encertat ningú!"}</p>
+    ${it.mine?(it.fooled?`<p class="lead" style="color:var(--ok)">Els has enganyat a tots! +1 punt</p>`:""):`<p class="lead" style="color:${iWon?"var(--ok)":"var(--pass)"}">${iWon?"Tu també! +1 punt":J.myVote?"Tu no l'has encertat":"No has votat"}</p>`}
+    ${ctrlBar(`<button id="qNext">${s.i+1<J.total?"Següent resposta":"Veure-les totes"}</button>`)}</div></div>`+reactBar();
   const nx=$("#qNext");if(nx)nx.onclick=()=>{fxStop();act({action:"next",id:s.id,i:s.i})};
 }
 $("#qGo").onclick=qEnter;
 
 /* inici i les dues pantalles */
+let homeT=0;
+async function homeLive(){
+  const el=$("#homeLive");if(!el||$("#home").hidden)return;
+  try{const r=await fetch(API,{cache:"no-store"}),j=await r.json();if(!j.ok)throw 0;
+    const n=(j.online||[]).length,s=j.state;
+    el.textContent=s&&s.phase==="answer"?`● En directe: s'està responent una pregunta${n?` · ${n} connectats`:""}`:s&&s.phase==="reveal"?`● En directe: revelant respostes${n?` · ${n} connectats`:""}`:n?`● ${n} ${n===1?"persona connectada":"persones connectades"}`:""}
+  catch(e){el.textContent=""}
+}
 function route(){
   const h=location.hash.slice(1),v=h==="front"?"menu":h==="qui-es-qui"?"qui":"home";
+  clearInterval(homeT);if(v==="home"){homeLive();homeT=setInterval(homeLive,8000)}
   for(const id of ["home","menu","qui"])$("#"+id).hidden=id!==v;
   scrollTo(0,0);
 }
