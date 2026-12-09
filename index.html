@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>RC al Front</title>
-<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Una portada amb dos jocs. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació, rànquing de jugadors, mode per equips amb marcador, reptes sorpresa, podi final i un segon joc en directe, Qui és qui?, on tothom respon una pregunta des del mòbil, vota de qui és cada resposta i suma punts, amb podi final i reaccions amb emojis. Es pot instal·lar a la pantalla d'inici com una app.">
+<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Una portada amb tres jocs. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació, rànquing de jugadors, mode per equips amb marcador, reptes sorpresa, podi final i un segon joc en directe, Qui és qui?, on tothom respon una pregunta des del mòbil, vota de qui és cada resposta i suma punts, amb podi final i reaccions amb emojis. Es pot instal·lar a la pantalla d'inici com una app.">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ff3b2f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -96,8 +96,15 @@ border:3px solid var(--line);border-radius:22px;padding:24px 24px;min-height:130
 .game:active{transform:translate(5px,5px);box-shadow:3px 3px 0 var(--line)}
 .game b{font-family:"Archivo Black";font-weight:400;font-size:clamp(32px,9vw,48px);line-height:1.05}
 .game small{grid-column:1;font-size:16px;font-weight:600;margin-top:6px;opacity:.8}
-.game span{grid-row:1/3;grid-column:2;font-family:"Archivo Black";font-size:40px}
+.game>span{grid-row:1/3;grid-column:2;font-family:"Archivo Black";font-size:40px}
 .g1{background:var(--paper)}
+.g3{background:#7fd6c2}
+.mbar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;margin:6px 0}
+.mbar i{display:block;height:22px;border-radius:999px;background:var(--pass);min-width:6px;transition:width .6s}
+.mbar.top i{background:var(--red)}.mbar b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mbar span{font-family:"Archivo Black"}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;width:100%}
+.cands button{border:3px solid var(--paper);background:transparent;color:var(--paper);border-radius:16px;padding:10px;min-height:52px;font-weight:800;font-size:17px;display:flex;align-items:center;text-align:left}
+.cands button.sel{background:var(--pass);color:var(--ink);border-color:var(--pass)}
 .game small .hl{display:block;font-weight:800;margin-top:4px}.game small .hl:empty{display:none}.g2{background:var(--pass)}
 .back{display:inline-flex;align-items:center;min-height:44px;font-weight:800;color:inherit;text-decoration:none;margin-bottom:6px}
 .qside{display:grid;gap:14px;margin-top:8px}
@@ -133,6 +140,12 @@ padding:max(14px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bot
 .ctrl{margin-top:22px;border:2px dashed var(--pass);border-radius:18px;padding:12px;display:grid;gap:8px;justify-items:center}
 .ctrl>span{font-size:13px;font-weight:800;color:var(--pass)}
 .ctrl button{border:0;border-radius:999px;padding:14px 22px;min-height:52px;font-weight:800;font-size:18px;background:var(--pass);color:var(--ink)}
+.av{display:inline-grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;color:#fff;font-weight:800;font-size:.8em;margin-right:6px;vertical-align:middle;flex:none;font-family:Archivo,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.3)}
+.pill .av{width:1.5em;height:1.5em;margin:0 4px 0 -6px}
+.awards{display:grid;gap:10px;max-width:640px;width:100%;margin:18px auto 0}
+.awards div{background:rgba(255,255,255,.1);border-radius:16px;padding:12px 16px;text-align:left}
+.awards b{display:block;font-family:"Archivo Black";font-weight:400;font-size:20px}.awards small{opacity:.8}
+.ctrl .ghost{background:transparent;border:2px solid var(--pass);color:var(--pass);font-size:15px;min-height:44px;padding:8px 16px}
 .votes{display:grid;gap:8px;text-align:left}
 .votes div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;background:rgba(255,255,255,.08);border-radius:14px;padding:10px 14px}
 .votes b{font-family:"Archivo Black";font-weight:400;font-size:22px}.votes span{font-weight:800;color:var(--pass);align-self:center}
@@ -210,8 +223,23 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
   <nav class="games">
     <a class="game g1" href="#front"><b>RC al Front</b><small>El mòbil al front i endevina les paraules</small><span aria-hidden="true">→</span></a>
     <a class="game g2" href="#qui-es-qui"><b>Qui és qui?</b><small>Tothom respon i endevineu de qui és cada resposta<span id="homeLive" class="hl"></span></small><span aria-hidden="true">→</span></a>
+    <a class="game g3" href="#mes-probable"><b>Qui és més probable…?</b><small>Surt una frase i voteu quin company és més probable que ho faci</small><span aria-hidden="true">→</span></a>
   </nav>
 </main>
+
+<main class="wrap" id="prob" hidden>
+  <a class="back" href="#">← Inici</a>
+  <div class="hero"><div><h1>Qui és més probable que…?</h1>
+    <p style="margin-bottom:0">Surt una frase a tots els mòbils i cadascú vota, en secret, el company que creu que és més probable que ho faci.</p></div></div>
+  <div class="qside">
+    <button class="cat play" id="mGo"><span><b>Jugar</b><small>No cal escriure res: només votar</small></span><span class="n">→</span></button>
+  </div>
+  <div class="how"><b>Com es juga</b><ol>
+    <li>Tothom toca «Jugar» i posa el seu nom. Una persona porta el control i també vota.</li>
+    <li>El control llança una frase. Cadascú vota un company al seu mòbil; els vots són secrets.</li>
+    <li>El control ensenya el resultat a tothom i… que s'expliqui el més votat!</li></ol></div>
+</main>
+<section class="ov" id="mPlay" aria-live="polite"></section>
 
 <main class="wrap" id="qui" hidden>
   <a class="back" href="#">← Inici</a>
@@ -358,15 +386,22 @@ const TEAM=["Humbi","Rubio","Cris","Ivan","Maria","Mònica","Clàudia","Ester","
 $("#team").innerHTML=TEAM.map(n=>`<option value="${esc(n)}">`).join("");
 const pl=$("#player");pl.value=store.get("rc.player","");
 pl.addEventListener("input",()=>store.set("rc.player",pl.value.trim()));
+const AVC=["#e4572e","#2e86ab","#7b2cbf","#2a9d8f","#e9a400","#d62c88","#3a5a40","#c0392b","#5f6caf","#b5651d","#008b8b","#8e44ad"];
+function av(n){n=String(n||"?");let h=0;for(const c of n)h=(h*31+c.codePointAt(0))>>>0;const ini=n.replace(/^Bot /,"").trim().charAt(0).toUpperCase()||"?";return `<span class="av" style="background:${AVC[h%AVC.length]}" aria-hidden="true">${n.startsWith("Bot ")?"🤖":esc(ini)}</span>`}
 let rank=store.get("rc.rank",[]);if(!Array.isArray(rank))rank=[];
-let wipeArmed=false;
-function drawRank(){
-  const top=[...rank].sort((a,b)=>b.p-a.p||a.t-b.t).slice(0,10);
-  $("#rank").innerHTML=`<b>Rànquing de la nit</b>`+(top.length?`<ol>${top.map(r=>`<li><span class="w">${esc(r.n)}<small>${r.d}s</small></span><b>${r.p}</b></li>`).join("")}</ol>
-  <div class="row"><button class="fin" data-fin>Final de la nit 🏆</button><button id="wipe">${wipeArmed?"Segur? Toca per esborrar-lo":"Esborrar rànquing"}</button></div>`:`<p class="mini" style="margin:6px 0 0">Encara no ha jugat ningú. Escriu el teu nom i comença!</p>`);
-  const w=$("#wipe");if(w)w.onclick=()=>{if(wipeArmed){rank=[];store.set("rc.rank",rank);wipeArmed=false}else{wipeArmed=true;setTimeout(()=>{wipeArmed=false;drawRank()},4000)}drawRank()};
+let wipeArmed=false,srank=null;
+const FAPI="/api/live?g=front";
+const allRank=()=>{if(!srank)return rank;const ids=new Set(srank.map(r=>r.id));return srank.concat(rank.filter(r=>!r.id||!ids.has(r.id)))};
+async function syncRank(body){
+  try{const r=await fetch(FAPI,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"}),j=await r.json();if(j.ok){srank=j.rank;drawRank()}}catch(e){}
 }
-drawRank();
+function drawRank(){
+  const top=[...allRank()].sort((a,b)=>b.p-a.p||a.t-b.t).slice(0,10);
+  $("#rank").innerHTML=`<b>Rànquing de la nit</b>${srank?`<small style="opacity:.65;margin-left:8px">compartit entre tots els mòbils</small>`:""}`+(top.length?`<ol>${top.map(r=>`<li><span class="w">${av(r.n.split(" · ")[0])}${esc(r.n)}<small>${r.d}s</small></span><b>${r.p}</b></li>`).join("")}</ol>
+  <div class="row"><button class="fin" data-fin>Final de la nit 🏆</button><button id="wipe">${wipeArmed?"Segur? Toca per esborrar-lo":"Esborrar rànquing"}</button></div>`:`<p class="mini" style="margin:6px 0 0">Encara no ha jugat ningú. Escriu el teu nom i comença!</p>`);
+  const w=$("#wipe");if(w)w.onclick=()=>{if(wipeArmed){rank=[];store.set("rc.rank",rank);wipeArmed=false;if(srank){srank=[];syncRank({action:"reset"})}}else{wipeArmed=true;setTimeout(()=>{wipeArmed=false;drawRank()},4000)}drawRank()};
+}
+drawRank();syncRank();setInterval(()=>{if(!$("#menu").hidden&&!G.className)syncRank()},15000);
 
 /* mode per equips */
 var T=store.get("rc.teams",null);
@@ -473,9 +508,9 @@ function mark(ok){
 function finish(){
   clearInterval(st.tick);st.phase="end";beep(330,.5,"triangle",.3);buzz(300);$("#time").className="";
   G.className="on end";
-  const best=rank.reduce((m,r)=>Math.max(m,r.p),0),had=rank.length>0;
+  const best=allRank().reduce((m,r)=>Math.max(m,r.p),0),had=allRank().length>0;
   const who=pl.value.trim();
-  st.entry={n:T.on?(who?who+" · "+tName(T.turn):tName(T.turn)):(who||"Anònim"),p:0,d:dur,t:Date.now()};rank.push(st.entry);
+  st.entry={n:T.on?(who?who+" · "+tName(T.turn):tName(T.turn)):(who||"Anònim"),p:0,d:dur,t:Date.now(),id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)};rank.push(st.entry);
   if(T.on){st.tr={team:T.turn,p:0};T.rounds.push(st.tr);T.turn=(T.turn+1)%T.names.length;saveT()}
   const pts=st.log.filter(x=>x.ok).length;
   st.record=pts>0&&(!had||pts>best);
@@ -483,15 +518,17 @@ function finish(){
   drawRes();
 }
 function drawRes(){
-  const pts=st.log.filter(x=>x.ok).length;st.entry.p=pts;store.set("rc.rank",rank);drawRank();
+  const pts=st.log.filter(x=>x.ok).length;st.entry.p=pts;store.set("rc.rank",rank);
+  if(srank){const i=srank.findIndex(r=>r.id===st.entry.id);if(i>=0)srank[i]={...st.entry};else srank.push({...st.entry})}
+  drawRank();syncRank({action:"put",...st.entry});
   if(st.tr){st.tr.p=pts;saveT();drawTeams()}
   const max=T.on?Math.max(...T.names.map((_,i)=>tScore(i))):0;
   const board=st.tr?`<div class="board">${T.names.map((n,i)=>`<div class="${tScore(i)===max&&max>0?"lead":""}"><span>${esc(tName(i))}${i===T.turn?" · li toca":""}</span><span>${tScore(i)}</span></div>`).join("")}</div>`:"";
   $("#pts").textContent=pts+(pts===1?" punt":" punts");
   const msg=pts>=12?"Worker of the month, sense discussió.":pts>=8?"Molt bé! Això és Making Things Happen.":pts>=4?"Correcte. Avui pagues el cafè?":"Necessites un briefing millor…";
-  const pos=[...rank].sort((a,b)=>b.p-a.p||a.t-b.t).indexOf(st.entry)+1;
+  const AR=allRank(),pos=[...AR].sort((a,b)=>b.p-a.p||a.t-b.t).findIndex(r=>r===st.entry||(r.id&&r.id===st.entry.id))+1;
   $("#res").innerHTML=`${st.record?`<span class="rec">Nou rècord de la nit!</span>`:""}<div class="score">${pts}</div><h2 style="font-size:clamp(24px,5vw,36px)">${esc(st.entry.n)}: ${esc(msg)}</h2>
-  <p class="mini" style="margin:6px 0 0">${pos}a posició de ${rank.length} al rànquing. Toca una paraula si s'ha marcat malament.</p>
+  <p class="mini" style="margin:6px 0 0">${pos}a posició de ${AR.length} al rànquing. Toca una paraula si s'ha marcat malament.</p>
   ${board}
   <ul>${st.log.map((x,k)=>`<li class="${x.ok?"y":"p"}" data-k="${k}">${esc(x.w)}</li>`).join("")||"<li>Cap paraula. Ningú t'ha ajudat?</li>"}</ul>
   <div class="act"><button id="again">${st.tr?"Torn de "+esc(tName(T.turn)):"Següent jugador"}</button><button class="ghost" id="share">Compartir</button><button class="ghost" id="back">Tornar al menú</button></div>`;
@@ -530,7 +567,7 @@ function ovClose(o){stopLoops();o.className="ov";o.innerHTML="";fxStop()}
 document.addEventListener("click",e=>{const c=e.target.closest("[data-close]");if(c)ovClose(c.closest(".ov"))});
 const P=$("#qPlay");
 const top=t=>`<div class="top"><b>${t}</b><button data-close>✕ Sortir</button></div>`;
-const board=(sc,n=10)=>sc&&sc.length?`<div class="board"><b style="display:block;margin-bottom:4px">Classificació</b>${sc.slice(0,n).map((x,i)=>`<div class="${i===0?"lead":""}"><span>${i+1}. ${esc(x.name)}${x.name===me?" (tu)":""}</span><span>${x.p}</span></div>`).join("")}</div>`:"";
+const board=(sc,n=10)=>sc&&sc.length?`<div class="board"><b style="display:block;margin-bottom:4px">Classificació</b>${sc.slice(0,n).map((x,i)=>`<div class="${i===0?"lead":""}"><span>${i+1}. ${av(x.name)}${esc(x.name)}${x.name===me?" (tu)":""}</span><span>${x.p}</span></div>`).join("")}</div>`:"";
 
 function qEnter(){
   P.className="ov on";
@@ -564,19 +601,34 @@ function live(ph){
   const c=$("#qc");
   if(c){if(ph==="reveal")c.textContent=`${J.votes} ${J.votes===1?"vot":"vots"}`;
     else{const miss=(J.online||[]).filter(n=>!(J.answered||[]).includes(n));c.textContent=`${J.count} ${J.count===1?"resposta":"respostes"}`+(miss.length&&miss.length<=8?` · falten ${miss.join(", ")}`:"")}}
-  const o=$("#qOn");if(o)o.innerHTML=`<b>Connectats (${(J.online||[]).length}):</b> ${(J.online||[]).map(n=>`<span class="pill${n===J.host?" h":""}">${esc(n)}${n===J.host?" ★":""}</span>`).join("")}`;
+  const o=$("#qOn");if(o)o.innerHTML=`<b>Connectats (${(J.online||[]).length}):</b> ${(J.online||[]).map(n=>`<span class="pill${n===J.host?" h":""}">${av(n)}${esc(n)}${n===J.host?" ★":""}</span>`).join("")}`;
+}
+function awards(){
+  const S=(J.stats||[]).filter(x=>x.answers>0||x.right>0),out=[];
+  const best=(f,ok)=>{const l=S.filter(ok||(()=>true)).sort((a,b)=>f(b)-f(a));return l.length&&f(l[0])>0?l.filter(x=>f(x)===f(l[0])):null};
+  const names=l=>l.map(x=>av(x.name)+esc(x.name)).join(" · ");
+  const d=best(x=>x.right);if(d)out.push(["🕵️ El detectiu",names(d),`${d[0].right} ${d[0].right===1?"encert":"encerts"}`]);
+  const m=best(x=>x.fooled*100-x.guessed,x=>x.answers>0);if(m&&m[0].fooled>0)out.push(["🎭 El més misteriós",names(m),`ningú l'ha endevinat ${m[0].fooled} ${m[0].fooled===1?"vegada":"vegades"}`]);
+  const pv=best(x=>x.answers?x.guessed/x.answers:0,x=>x.answers>0);if(pv)out.push(["📖 El més previsible",names(pv),`l'han endevinat ${pv[0].guessed} ${pv[0].guessed===1?"vegada":"vegades"}`]);
+  return out.length?`<div class="awards">${out.map(a=>`<div><b>${a[0]}</b>${a[1]}<br><small>${a[2]}</small></div>`).join("")}</div>`:"";
 }
 function drawFinal(){
-  const sc=J.scores||[],slot=(r,c)=>r?`<div class="${c}"><b>${esc(r.name)}</b><small>${r.p} ${r.p===1?"encert":"encerts"}</small><i>${r.p}</i></div>`:`<div class="${c}"></div>`;
+  const sc=J.scores||[],slot=(r,c)=>r?`<div class="${c}"><b>${av(r.name)}${esc(r.name)}</b><small>${r.p} ${r.p===1?"encert":"encerts"}</small><i>${r.p}</i></div>`:`<div class="${c}"></div>`;
   P.innerHTML=top("Qui és qui? · Final")+`<h2 style="font-family:'Archivo Black';font-weight:400;font-size:clamp(34px,8vw,60px);text-align:center;margin:10px 0 4px">${!(sc.length&&sc[0].p>0)?"Final de la nit":sc[1]&&sc[1].p===sc[0].p?"Empat a dalt de tot!":"Guanya "+esc(sc[0].name)+"!"}</h2>
     <p class="lead" style="text-align:center;opacity:.8">Qui coneix millor els companys</p>
     <div class="pod">${slot(sc[1],"p2")}${slot(sc[0],"p1")}${slot(sc[2],"p3")}</div>
     ${sc.length>3?`<ol start="4" style="max-width:640px;width:100%;margin:16px auto 0;padding-left:28px">${sc.slice(3,12).map(r=>`<li style="padding:4px 0;font-weight:600">${esc(r.name)} · ${r.p}</li>`).join("")}</ol>`:""}
+    ${awards()}
     ${ctrlBar(`<button id="qBack">Tornar a les preguntes</button>`)}`+reactBar();
   if(sc.length&&sc[0].p>0){confetti();beep(523,.15);setTimeout(()=>beep(659,.15),160);setTimeout(()=>beep(784,.15),320);setTimeout(()=>beep(1047,.4),480)}
   const b=$("#qBack");if(b)b.onclick=()=>{fxStop();act({action:"lobby"})};
 }
-const ctrlBar=(html)=>J.amHost?`<div class="ctrl"><span>Tu portes el control</span>${html}</div>`:"";
+const canUndo=()=>{const s=J.state;return !!s&&(s.phase==="summary"||(s.phase==="reveal"&&((s.stage||0)>0||s.i>0)))};
+let bots=store.get("rc.qbots",false);
+const ctrlBar=(html)=>J.amHost?`<div class="ctrl"><span>Tu portes el control</span>${html}${canUndo()?`<button type="button" class="ghost" id="qUndo">↶ Desfer l'últim pas</button>`:""}</div>`:"";
+P.addEventListener("click",e=>{if(e.target.closest("#qUndo")&&J.state){fxStop();act({action:"undo",id:J.state.id})}
+  if(e.target.closest("#qBots")){act({action:"bots"})}});
+const botBtn=()=>J.amHost&&bots?`<button type="button" class="ghost" id="qBots" style="margin-top:10px">🤖 Que els bots ${J.state&&J.state.phase==="answer"?"responguin":"votin"}</button>`:"";
 function draw(){
   if(!P.classList.contains("on"))return;
   handleReacts();
@@ -595,13 +647,14 @@ function draw(){
       <div class="qbtns" style="justify-content:flex-start;margin-bottom:12px">${[60,90,120].map(v=>`<button class="${v==secs?"":"ghost"}" data-secs="${v}">${v} s</button>`).join("")}</div>
       <div style="display:grid;gap:10px">${QS.map(x=>`<button class="send" style="margin:0;text-align:left;padding:16px 20px;${done.has(x.id)?"opacity:.55":""}" data-q="${x.id}">${done.has(x.id)?"✓ ":""}${esc(x.q)}</button>`).join("")}</div>
       <form id="qCus" class="cus"><input name="t" maxlength="120" placeholder="O escriu una pregunta vostra…" aria-label="Pregunta pròpia"><button>Llançar</button></form>
+      <label class="mini" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="qBotT" ${bots?"checked":""}> Mode prova: 3 jugadors ficticis (🤖) responen i voten</label>
       ${(J.scores||[]).length?`<button id="qFin" class="send" style="background:var(--pass);margin-top:12px">Final de la nit 🏆 (podi a tots els mòbils)</button>`:""}`
       :J.host?`<div class="qcard" style="padding:26px 0"><div><div class="ans" style="font-size:clamp(24px,6vw,36px)">Esperant que ${esc(J.host)} llanci ${ph==="summary"?"la següent pregunta":"la pregunta"}…</div></div></div>`
       :`<div class="qcard" style="padding:22px 0"><div><div class="ans" style="font-size:clamp(24px,6vw,36px)">Algú ha de portar el control</div>
         <p class="lead" style="margin-top:10px">Llança les preguntes i revela les respostes, i també juga.</p>
         <div class="qbtns" style="margin-top:14px"><button id="qClaim">Portar-lo jo</button></div></div></div>`;
     P.innerHTML=H+`<div style="max-width:640px;width:100%;margin:8px auto 0">
-      ${ph==="summary"?`<div class="lead" style="opacity:.75">${esc(q.q)}</div><ul style="list-style:none;padding:0;margin:8px 0 14px">${(J.all||[]).map(a=>`<li style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.15)"><b style="color:var(--pass)">${esc(a.name)}:</b> ${esc(a.text)}</li>`).join("")||"<li>Ningú ha respost 😅</li>"}</ul>`:""}
+      ${ph==="summary"?`<div class="lead" style="opacity:.75">${esc(q.q)}</div><ul style="list-style:none;padding:0;margin:8px 0 14px">${(J.all||[]).map(a=>`<li style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.15)">${av(a.name)}<b style="color:var(--pass)">${esc(a.name)}:</b> ${esc(a.text)}</li>`).join("")||"<li>Ningú ha respost 😅</li>"}</ul>`:""}
       <p class="mini onl" id="qOn"></p>
       ${list}
       ${board(J.scores)}
@@ -611,6 +664,7 @@ function draw(){
     const c=$("#qClaim");if(c)c.onclick=()=>act({action:"claim"});
     const cu=$("#qCus");if(cu)cu.onsubmit=e=>{e.preventDefault();const t=String(new FormData(cu).get("t")||"").trim();if(!t)return;beep(880,.2);act({action:"start",qid:"custom",text:t,secs})};
     const fi=$("#qFin");if(fi)fi.onclick=()=>act({action:"final"});
+    const bt=$("#qBotT");if(bt)bt.onchange=()=>{bots=bt.checked;store.set("rc.qbots",bots)};
     live(ph);
     $("#qWho").onclick=()=>{me="";store.set("rc.qname","");stopLoops();qEnter()};
     const r=$("#qRst");if(r)r.onclick=()=>{if(r.dataset.ok){act({action:"resetScores"})}else{r.dataset.ok=1;r.textContent="Segur? Toca per confirmar"}};
@@ -626,7 +680,7 @@ function draw(){
       <button class="send">${J.mine?"Corregir resposta":"Enviar"}</button>
       <div class="msg" id="pm" role="status">${J.mine?"Resposta enviada ✓":""}</div>
       <p class="lead" style="margin-top:10px"><span id="qc">${J.count} ${J.count===1?"resposta":"respostes"}</span></p>
-      ${ctrlBar(`<button type="button" id="qEnd">Acabar el temps ara</button>`)}</div></form>`;
+      ${ctrlBar(`<button type="button" id="qEnd">Acabar el temps ara</button>${botBtn()}`)}</div></form>`;
     $("#pa").onsubmit=async e=>{e.preventDefault();const text=String(new FormData(e.target).get("t")||"").trim();if(!text)return;const m=$("#pm");m.textContent="Enviant…";busy=true;
       try{J=await api({action:"answer",id:s.id,text});m.textContent="Resposta enviada ✓ Pots corregir-la fins que s'acabi el temps.";e.target.querySelector(".send").textContent="Corregir resposta";buzz(40)}
       catch(err){m.textContent=err.message==="late"?"S'ha acabat el temps.":"No s'ha pogut enviar. Torna-ho a provar."}finally{busy=false}};
@@ -642,9 +696,9 @@ function draw(){
     const others=(J.players||[]).filter(p=>p.name!==me),missing=Math.max(0,(J.players||[]).length-1-J.votes);
     P.innerHTML=H+`<div class="qcard"><div style="width:100%;max-width:640px">${card}
       ${it.mine?`<p class="lead" style="margin-top:20px;color:var(--pass)">És la teva! Fes cara de pòquer 😶</p>`:
-      `<p class="lead" style="margin:20px 0 10px">De qui creus que és?</p><div class="qbtns">${others.map(p=>`<button class="${J.myVote===p.k?"":"ghost"}" data-v="${esc(p.name)}">${J.myVote===p.k?"✓ ":""}${esc(p.name)}</button>`).join("")}</div>`}
+      `<p class="lead" style="margin:20px 0 10px">De qui creus que és?</p><div class="qbtns">${others.map(p=>`<button class="${J.myVote===p.k?"":"ghost"}" data-v="${esc(p.name)}">${J.myVote===p.k?"✓ ":""}${av(p.name)}${esc(p.name)}</button>`).join("")}</div>`}
       <p class="lead" style="margin-top:16px"><span id="qc">${J.votes} ${J.votes===1?"vot":"vots"}</span>${J.amHost?"":" · el control ensenyarà els vots"}</p>
-      ${ctrlBar(`<button id="qShow">Tancar i ensenyar els vots</button>`)}</div></div>`+reactBar();
+      ${ctrlBar(`<button id="qShow">Tancar i ensenyar els vots</button>${botBtn()}`)}</div></div>`+reactBar();
     P.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{buzz(30);act({action:"vote",id:s.id,i:s.i,guess:b.dataset.v})});
     const sh=$("#qShow");if(sh)sh.onclick=()=>{const m=Math.max(0,(J.players||[]).length-1-J.votes);if(m&&!sh.dataset.ok){sh.dataset.ok=1;sh.textContent=`Falten ${m} ${m===1?"vot":"vots"} · Ensenyar igualment`;return}act({action:"votes",id:s.id,i:s.i})};
     return;
@@ -655,7 +709,7 @@ function draw(){
     const g=Object.entries(groups).sort((a,b)=>b[1].length-a[1].length);
     P.innerHTML=H+`<div class="qcard"><div style="width:100%;max-width:640px">${card}
       <p class="lead" style="margin:18px 0 8px">Això és el que penseu:</p>
-      <div class="votes">${g.map(([who,ns])=>`<div><b>${esc(who)}</b><span>${ns.length} ${ns.length===1?"vot":"vots"}</span><small>${ns.map(esc).join(", ")}</small></div>`).join("")||"<p class='lead'>Ningú ha votat!</p>"}</div>
+      <div class="votes">${g.map(([who,ns])=>`<div><b>${av(who)}${esc(who)}</b><span>${ns.length} ${ns.length===1?"vot":"vots"}</span><small>${ns.map(esc).join(", ")}</small></div>`).join("")||"<p class='lead'>Ningú ha votat!</p>"}</div>
       <p class="ans" style="font-size:clamp(22px,5.5vw,32px);margin-top:18px;color:var(--pass)">Qui l'ha escrit? Que ho confessi! 🙋</p>
       ${ctrlBar(`<button id="qRev">Revelar qui és</button>`)}</div></div>`+reactBar();
     const rv=$("#qRev");if(rv)rv.onclick=()=>act({action:"reveal",id:s.id,i:s.i});
@@ -664,13 +718,94 @@ function draw(){
   const right=it.right||[],iWon=right.includes(me)||(it.mine&&it.fooled);
   beep(660,.09);setTimeout(()=>beep(990,.2),90);if(iWon){confetti();buzz(120)}
   P.innerHTML=H+`<div class="qcard"><div style="width:100%;max-width:640px">${card}
-    <p class="lead" style="margin:20px 0 4px">És de…</p><div class="who pop">${esc(it.name||"")}</div>
+    <p class="lead" style="margin:20px 0 4px">És de…</p><div class="who pop">${av(it.name)}${esc(it.name||"")}</div>
     <p class="lead" style="margin-top:14px">${right.length?"L'han encertat: "+right.map(esc).join(", "):it.fooled?`No l'ha encertat ningú! +1 per a ${esc(it.name||"")} per enganyar-vos 😏`:"No l'ha encertat ningú!"}</p>
     ${it.mine?(it.fooled?`<p class="lead" style="color:var(--ok)">Els has enganyat a tots! +1 punt</p>`:""):`<p class="lead" style="color:${iWon?"var(--ok)":"var(--pass)"}">${iWon?"Tu també! +1 punt":J.myVote?"Tu no l'has encertat":"No has votat"}</p>`}
     ${ctrlBar(`<button id="qNext">${s.i+1<J.total?"Següent resposta":"Veure-les totes"}</button>`)}</div></div>`+reactBar();
   const nx=$("#qNext");if(nx)nx.onclick=()=>{fxStop();act({action:"next",id:s.id,i:s.i})};
 }
 $("#qGo").onclick=qEnter;
+
+/* ---------- Qui és més probable que…? ---------- */
+const PH=["arribi tard al seu propi casament","sobrevisqui en una illa deserta","es faci viral a TikTok","acabi cantant al karaoke aquesta nit","perdi el mòbil aquesta nit","es converteixi en jefe","marxi a viure en una caravana","rigui en el moment menys adequat","enviï un missatge al grup equivocat","tingui 20 pestanyes obertes ara mateix","guanyi un concurs de la tele","adopti cinc gats","faci un discurs emocionant","sigui l'últim a marxar del sopar","munti el seu propi negoci"];
+const MPI="/api/live?g=prob",M=$("#mPlay");
+let MJ=null,mkey="",mpoll=0,mbusy=false;
+async function mapi(body){
+  const r=await fetch(body?MPI:MPI+"&name="+encodeURIComponent(me),body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,name:me})}:{cache:"no-store"});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||"error");return j;
+}
+const mtop=()=>`<div class="top"><b>Més probable · ${esc(me)}${MJ&&MJ.amHost?" ★":""}</b><button data-mclose>✕ Sortir</button></div>`;
+M.addEventListener("click",e=>{if(e.target.closest("[data-mclose]")){clearInterval(mpoll);mpoll=0;mkey="";M.className="ov";M.innerHTML="";fxStop()}});
+function mEnter(){
+  M.className="ov on";
+  if(!me){
+    M.innerHTML=`<div class="top"><b>Qui és més probable…?</b><button data-mclose>✕ Sortir</button></div><form id="mn" class="qcard"><div style="width:100%;max-width:480px">
+      <div class="ans" style="font-size:clamp(28px,7vw,44px)">Com et dius?</div>
+      <input name="n" list="team" maxlength="40" required placeholder="El teu nom" style="font-size:20px;margin-top:18px">
+      <button class="send">Entrar</button></div></form>`;
+    $("#mn").onsubmit=e=>{e.preventDefault();me=String(new FormData(e.target).get("n")||"").trim();if(!me)return;store.set("rc.qname",me);mEnter()};
+    return;
+  }
+  clearInterval(mpoll);mkey="";M.innerHTML=mtop()+`<div class="qcard"><div class="lead">Connectant…</div></div>`;
+  mRefresh();mpoll=setInterval(mRefresh,2000);
+}
+async function mRefresh(){
+  if(mbusy)return;
+  try{MJ=await mapi()}catch(e){if(mkey!=="err"){mkey="err";M.innerHTML=mtop()+`<div class="qcard"><div class="lead">${esc(offline().replace("El «Qui és qui?»","Aquest joc"))}</div></div>`}return}
+  mDraw();
+}
+async function mAct(b){mbusy=true;try{MJ=await mapi(b)}catch(e){}finally{mbusy=false}mDraw()}
+function mDraw(){
+  if(!M.classList.contains("on")||!MJ)return;
+  const s=MJ.state,ph=!s||s.phase==="lobby"?"lobby":s.phase;
+  const key=[ph,s&&s.id,MJ.myVote,MJ.host,MJ.amHost,ph==="lobby"?String(MJ.used):""].join("|");
+  const cnt=$("#mc");
+  if(key===mkey){if(cnt)cnt.textContent=mCount();const o=$("#mOn");if(o)o.innerHTML=mOnline();return}
+  const prev=mkey;mkey=key;
+  const ctrl=h=>MJ.amHost?`<div class="ctrl"><span>Tu portes el control</span>${h}</div>`:"";
+  const take=MJ.amHost?"":` · ${linkBtn("mTake",MJ.host?"Agafar el control":"Portar-lo jo")}`;
+  const foot=`<p class="mini" style="margin-top:16px;opacity:.75">${MJ.host?`Porta el control: <b>${esc(MJ.host)}</b>`:"Ningú porta el control"}${take} · ${linkBtn("mWho","Canviar el meu nom")}</p>`;
+  if(ph==="lobby"){
+    const used=new Set(MJ.used||[]);
+    const body=MJ.amHost?`<p class="lead" style="margin:16px 0 8px">Llança una frase:</p>
+      <div style="display:grid;gap:10px">${PH.map((t,i)=>`<button class="send" style="margin:0;text-align:left;padding:14px 20px;${used.has(i)?"opacity:.55":""}" data-p="${i}">${used.has(i)?"✓ ":""}Qui és més probable que ${esc(t)}?</button>`).join("")}</div>
+      <form id="mCus" class="cus"><input name="t" maxlength="120" placeholder="O una de vostra: …es tiri a la piscina" aria-label="Frase pròpia"><button>Llançar</button></form>
+      ${used.size?`<p class="mini">${linkBtn("mRst","Començar de zero (desmarcar les frases)")}</p>`:""}`
+      :MJ.host?`<div class="qcard" style="padding:26px 0"><div class="ans" style="font-size:clamp(24px,6vw,36px)">Esperant que ${esc(MJ.host)} llanci una frase…</div></div>`
+      :`<div class="qcard" style="padding:22px 0"><div><div class="ans" style="font-size:clamp(24px,6vw,36px)">Algú ha de portar el control</div><div class="qbtns" style="margin-top:14px"><button id="mClaim">Portar-lo jo</button></div></div></div>`;
+    M.innerHTML=mtop()+`<div style="max-width:640px;width:100%;margin:8px auto 0"><p class="mini onl" id="mOn">${mOnline()}</p>${body}${foot}</div>`;
+    M.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{beep(880,.2);mAct({action:"start",idx:+b.dataset.p,text:PH[+b.dataset.p]})});
+    const cu=$("#mCus");if(cu)cu.onsubmit=e=>{e.preventDefault();let t=String(new FormData(cu).get("t")||"").trim();if(!t)return;t=t.replace(/^(…|\.\.\.)\s*/,"").replace(/\?$/,"");beep(880,.2);mAct({action:"start",text:t})};
+    const rs=$("#mRst");if(rs)rs.onclick=()=>{if(rs.dataset.ok)mAct({action:"reset"});else{rs.dataset.ok=1;rs.textContent="Segur? Toca per confirmar"}};
+  }else if(ph==="vote"){
+    if(!prev.startsWith("vote|"+s.id)){beep(880,.2);buzz([80,60,80])}
+    const cands=[...new Set([...TEAM,...(MJ.online||[])])].sort((a,b)=>a.localeCompare(b,"ca"));
+    M.innerHTML=mtop()+`<div class="qcard"><div style="width:100%;max-width:720px">
+      <div class="lead">Qui és més probable que…</div><div class="ans pop" style="font-size:clamp(28px,7vw,48px)">${esc(s.text)}?</div>
+      <div class="cands" style="margin-top:18px">${cands.map(n=>`<button class="${MJ.myVote===n?"sel":""}" data-t="${esc(n)}">${av(n)}${esc(n)}</button>`).join("")}</div>
+      <p class="lead" style="margin-top:14px">${MJ.myVote?"Has votat "+esc(MJ.myVote)+" (pots canviar-ho) · ":""}<span id="mc">${mCount()}</span></p>
+      ${ctrl(`<button id="mShow">Ensenyar el resultat</button>`)}</div></div>`;
+    M.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{buzz(30);mAct({action:"vote",id:s.id,target:b.dataset.t})});
+    const sh=$("#mShow");if(sh)sh.onclick=()=>{const miss=(MJ.online||[]).filter(n=>!(MJ.voted||[]).includes(n)).length;if(miss&&!sh.dataset.ok){sh.dataset.ok=1;sh.textContent=`Falten ${miss} ${miss===1?"vot":"vots"} · Ensenyar igualment`;return}mAct({action:"show",id:s.id})};
+  }else{
+    const R=MJ.results||[],mx=R.length?R[0].v:0,tops=R.filter(r=>r.v===mx);
+    if(!prev.startsWith("result|"+s.id)){beep(660,.09);setTimeout(()=>beep(990,.2),90);if(tops.some(r=>r.n===me)){buzz(150)}else if(R.length)confetti()}
+    M.innerHTML=mtop()+`<div class="qcard"><div style="width:100%;max-width:640px">
+      <div class="lead">Qui és més probable que ${esc(s.text)}?</div>
+      <div class="who pop" style="margin:10px 0">${R.length?tops.map(r=>av(r.n)+esc(r.n)).join(" i "):"Ningú ha votat!"}</div>
+      ${R.length?`<p class="lead">${tops.length>1?"Empat amb":"Amb"} ${mx} ${mx===1?"vot":"vots"}${tops.some(r=>r.n===me)?" · Ets tu! Explica't 😅":""}</p>`:""}
+      <div style="margin-top:14px">${R.map(r=>`<div class="mbar${r.v===mx?" top":""}"><b>${av(r.n)}${esc(r.n)}</b><i style="width:${Math.round(r.v/mx*100)}%"></i><span>${r.v}</span></div>`).join("")}</div>
+      ${ctrl(`<button id="mNext">Una altra frase</button>`)}</div></div>`;
+    const nx=$("#mNext");if(nx)nx.onclick=()=>{fxStop();mAct({action:"lobby"})};
+  }
+  const c=$("#mClaim");if(c)c.onclick=()=>mAct({action:"claim"});
+  const t=$("#mTake");if(t)t.onclick=()=>{if(MJ.host&&!t.dataset.ok){t.dataset.ok=1;t.textContent="Segur? "+MJ.host+" el deixarà de portar";return}mAct({action:"claim",force:true})};
+  const w=$("#mWho");if(w)w.onclick=()=>{me="";store.set("rc.qname","");clearInterval(mpoll);mpoll=0;mkey="";mEnter()};
+}
+const mOnline=()=>`<b>Connectats (${(MJ.online||[]).length}):</b> ${(MJ.online||[]).map(n=>`<span class="pill${n===MJ.host?" h":""}">${av(n)}${esc(n)}${n===MJ.host?" ★":""}</span>`).join("")}`;
+const mCount=()=>{const miss=(MJ.online||[]).filter(n=>!(MJ.voted||[]).includes(n));return `${MJ.votes||0} ${MJ.votes===1?"vot":"vots"}`+(miss.length&&miss.length<=8?` · falten ${miss.join(", ")}`:"")};
+$("#mGo").onclick=mEnter;
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&M.classList.contains("on")&&me)mRefresh()});
 
 /* inici i les dues pantalles */
 let homeT=0;
@@ -682,9 +817,9 @@ async function homeLive(){
   catch(e){el.textContent=""}
 }
 function route(){
-  const h=location.hash.slice(1),v=h==="front"?"menu":h==="qui-es-qui"?"qui":"home";
+  const h=location.hash.slice(1),v=h==="front"?"menu":h==="qui-es-qui"?"qui":h==="mes-probable"?"prob":"home";
   clearInterval(homeT);if(v==="home"){homeLive();homeT=setInterval(homeLive,8000)}
-  for(const id of ["home","menu","qui"])$("#"+id).hidden=id!==v;
+  for(const id of ["home","menu","qui","prob"])$("#"+id).hidden=id!==v;
   scrollTo(0,0);
 }
 addEventListener("hashchange",route);route();
@@ -701,7 +836,7 @@ function finale(){
     items=T.names.map((n,i)=>({n:tName(i),p:tScore(i),x:T.rounds.filter(r=>r.team===i&&!r.q).length+" rondes"})).sort((a,b)=>b.p-a.p);
     title=items[0].p>0?"Guanya "+items[0].n+"!":"Encara no ha puntuat cap equip";sub="Final de la nit per equips";
   }else{
-    const best={};for(const r of rank){if(!best[r.n]||r.p>best[r.n].p)best[r.n]={n:r.n,p:r.p,x:"millor ronda"}}
+    const best={};for(const r of allRank()){if(!best[r.n]||r.p>best[r.n].p)best[r.n]={n:r.n,p:r.p,x:"millor ronda"}}
     items=Object.values(best).sort((a,b)=>b.p-a.p);
     title=items.length?"Guanya "+items[0].n+"!":"Encara no ha jugat ningú";sub="Final de la nit · millor ronda de cadascú";
     if(items.length>3)rest=`<ol start="4">${items.slice(3,10).map(r=>`<li>${esc(r.n)} · ${r.p}</li>`).join("")}</ol>`;

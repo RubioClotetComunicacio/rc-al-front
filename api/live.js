@@ -14,11 +14,15 @@
 //   reveal { id, i }                (control) revela l'autor; punts als que l'han encertat
 //   next { id, i }                  (control) resposta següent
 //   resetScores                     (control) classificació i preguntes fetes a zero
+//   undo { id }                     (control) desfà l'últim pas (també els punts)
+//   bots                            (control) mode prova: 3 jugadors ficticis responen o voten
 //   react { emoji }                 reacció que surt flotant a tots els mòbils
 //   final / lobby                   (control) ensenya el podi a tothom / torna a la llista de preguntes
 //   start admet qid "custom" amb { text } per a una pregunta inventada al moment
 
 const EMOJIS = ["😂", "😱", "🔥", "👏", "🤔", "❤️"];
+const BOTS = ["Bot Pep", "Bot Rita", "Bot Lola"];
+const BOT_TEXT = ["Una cosa molt secreta", "Pizza amb pinya", "Cantar a la dutxa", "Els dilluns al matí", "Un unicorn", "No ho diré mai", "Els Teletubbies", "Fer puzles de 5.000 peces"];
 const QIDS = ["concert", "petit", "feina", "mania", "talent", "plat", "serie", "odi", "por", "altra", "dibuix", "secret"];
 const TTL = 60 * 60 * 48;
 const GRACE = 4000;
@@ -33,6 +37,7 @@ const K = {
   host: "qq:host",
   seen: "qq:seen",
   react: "qq:react",
+  stats: "qq:stats",
 };
 
 // Funciona amb Upstash (KV_REST_API_URL / UPSTASH_REDIS_REST_URL) o amb qualsevol Redis (REDIS_URL / KV_URL).
@@ -88,6 +93,20 @@ async function advance(c, s, now) {
   return fresh;
 }
 
+async function applyDeltas(c, deltas, sign) {
+  for (const d of deltas) {
+    const k = keyOf(d.name);
+    if (d.p) {
+      const o = parse(await redis(c, ["HGET", K.pts, k])) || { name: d.name, p: 0 };
+      o.p = Math.max(0, o.p + sign * d.p); o.name = d.name;
+      await redis(c, ["HSET", K.pts, k, JSON.stringify(o)]);
+    }
+    const st = parse(await redis(c, ["HGET", K.stats, k])) || { name: d.name, right: 0, fooled: 0, guessed: 0, answers: 0 };
+    for (const f of ["right", "fooled", "guessed", "answers"]) st[f] = Math.max(0, st[f] + sign * (d[f] || 0));
+    await redis(c, ["HSET", K.stats, k, JSON.stringify(st)]);
+  }
+}
+
 async function scores(c) {
   return Object.values(hash(await redis(c, ["HGETALL", K.pts])))
     .map(parse).filter(Boolean).sort((a, b) => b.p - a.p || a.name.localeCompare(b.name));
@@ -104,7 +123,10 @@ async function view(c, name, now) {
   out.reacts = ((await redis(c, ["LRANGE", K.react, 0, 30])) || []).map(parse).filter(r => r && now - r.t < 8000);
   if (!s) return out;
   out.state = { id: s.id, qid: s.qid, qtext: s.qtext || "", ends: s.ends, phase: s.phase, i: s.i, stage: s.stage || 0 };
-  if (s.phase === "final") return out;
+  if (s.phase === "final") {
+    out.stats = Object.values(hash(await redis(c, ["HGETALL", K.stats]))).map(parse).filter(Boolean);
+    return out;
+  }
   const ans = hash(await redis(c, ["HGETALL", K.ans(s.id)]));
   const people = Object.entries(ans).map(([k, v]) => ({ k, ...parse(v) }));
   out.count = people.length;
@@ -138,12 +160,82 @@ async function view(c, name, now) {
   return out;
 }
 
+// ---------- Rànquing compartit de RC al Front (?g=front) ----------
+const FR = "qf:rank", FR_TTL = 60 * 60 * 24 * 7;
+async function front(c, req, b) {
+  if (req.method === "POST") {
+    if (b.action === "put") {
+      const id = clean(b.id, 40), n = clean(b.n, 40);
+      if (!id || !n) return { ok: false };
+      await redis(c, ["HSET", FR, id, JSON.stringify({ id, n, p: Math.max(0, Math.min(999, +b.p || 0)), d: Math.max(0, Math.min(600, +b.d || 0)), t: Date.now() })]);
+      await redis(c, ["EXPIRE", FR, FR_TTL]);
+    } else if (b.action === "del") await redis(c, ["HDEL", FR, clean(b.id, 40)]);
+    else if (b.action === "reset") await redis(c, ["DEL", FR]);
+  }
+  const rank = Object.values(hash(await redis(c, ["HGETALL", FR]))).map(parse).filter(Boolean).sort((a, b) => b.p - a.p || a.t - b.t).slice(0, 200);
+  return { ok: true, rank };
+}
+
+// ---------- Qui és més probable que…? (?g=prob) ----------
+const MP = { state: "mp:state", votes: id => `mp:votes:${id}`, host: "mp:host", seen: "mp:seen", used: "mp:used" };
+async function prob(c, req, b, now) {
+  const me = keyOf(b.name), name = clean(b.name, 40);
+  if (me) await redis(c, ["HSET", MP.seen, me, JSON.stringify({ name, t: now })]);
+  let host = parse(await redis(c, ["GET", MP.host]));
+  let s = parse(await redis(c, ["GET", MP.state]));
+  if (req.method === "POST" && me) {
+    const isHost = !!host && host.k === me;
+    if (["start", "show", "lobby", "reset"].includes(b.action) && !isHost) return { ok: false, error: "host" };
+    if (b.action === "claim" && (!host || b.force)) { host = { k: me, name }; await redis(c, ["SET", MP.host, JSON.stringify(host), "EX", TTL]); }
+    if (b.action === "start") {
+      const text = clean(b.text, 140);
+      if (text) {
+        s = { id: now.toString(36), text, idx: Number.isInteger(b.idx) ? b.idx : -1, phase: "vote" };
+        await redis(c, ["SET", MP.state, JSON.stringify(s), "EX", TTL]);
+        if (s.idx >= 0) { await redis(c, ["SADD", MP.used, s.idx]); await redis(c, ["EXPIRE", MP.used, TTL]); }
+      }
+    }
+    if (b.action === "vote" && s && s.id === b.id && s.phase === "vote") {
+      const t = clean(b.target, 40);
+      if (t) { await redis(c, ["HSET", MP.votes(s.id), me, JSON.stringify({ name, t })]); await redis(c, ["EXPIRE", MP.votes(s.id), TTL]); }
+    }
+    if (b.action === "show" && s && s.id === b.id) { s.phase = "result"; await redis(c, ["SET", MP.state, JSON.stringify(s), "EX", TTL]); }
+    if (b.action === "lobby" && s) { s.phase = "lobby"; await redis(c, ["SET", MP.state, JSON.stringify(s), "EX", TTL]); }
+    if (b.action === "reset") { await redis(c, ["DEL", MP.used]); await redis(c, ["DEL", MP.state]); s = null; }
+  }
+  const online = Object.values(hash(await redis(c, ["HGETALL", MP.seen]))).map(parse).filter(v => v && now - v.t < 15000).map(v => v.name).sort((a, b) => a.localeCompare(b, "ca"));
+  const out = { ok: true, now, host: host ? host.name : "", amHost: !!host && host.k === me, online, used: ((await redis(c, ["SMEMBERS", MP.used])) || []).map(Number), state: s };
+  if (s && s.phase !== "lobby") {
+    const votes = Object.values(hash(await redis(c, ["HGETALL", MP.votes(s.id)]))).map(parse).filter(Boolean);
+    out.votes = votes.length;
+    out.voted = votes.map(v => v.name);
+    const mine = votes.find(v => keyOf(v.name) === me);
+    out.myVote = mine ? mine.t : "";
+    if (s.phase === "result") {
+      const cnt = {};
+      for (const v of votes) cnt[v.t] = (cnt[v.t] || 0) + 1;
+      out.results = Object.entries(cnt).map(([n, v]) => ({ n, v })).sort((a, b) => b.v - a.v || a.n.localeCompare(b.n, "ca"));
+    }
+  }
+  return out;
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const c = conf();
   if (!c) return res.status(503).json({ ok: false, error: "no-storage" });
   const now = Date.now();
   try {
+    const q = new URL(req.url, "http://x").searchParams;
+    const g = (req.query && req.query.g) || q.get("g");
+    if (g === "front" || g === "prob") {
+      let b = req.method === "POST" ? req.body : null;
+      if (typeof b === "string") b = parse(b) || {};
+      b = b || {};
+      if (req.method === "GET") b.name = (req.query && req.query.name) || q.get("name") || "";
+      const out = g === "front" ? await front(c, req, b) : await prob(c, req, b, now);
+      return res.status(out.ok ? 200 : 403).json(out);
+    }
     if (req.method === "GET") {
       const name = (req.query && req.query.name) || new URL(req.url, "http://x").searchParams.get("name") || "";
       return res.status(200).json(await view(c, name, now));
@@ -156,7 +248,7 @@ module.exports = async (req, res) => {
     const same = s && s.id === b.id;
     const me = keyOf(b.name), host = parse(await redis(c, ["GET", K.host]));
     const isHost = !!host && host.k === me;
-    const HOST_ONLY = ["start", "end", "votes", "reveal", "next", "resetScores", "final", "lobby"];
+    const HOST_ONLY = ["start", "end", "votes", "reveal", "next", "resetScores", "final", "lobby", "undo", "bots"];
     if (HOST_ONLY.includes(b.action) && !isHost) return res.status(403).json({ ok: false, error: "host" });
 
     switch (b.action) {
@@ -204,22 +296,45 @@ module.exports = async (req, res) => {
       }
       case "reveal": {
         if (!same || s.phase !== "reveal" || s.i !== b.i || s.stage !== 1) break;
-        if (await redis(c, ["SET", K.award(s.id, s.i), "1", "NX", "EX", TTL])) {
-          const order = parse(await redis(c, ["GET", K.order(s.id)])) || [];
-          const votes = Object.values(hash(await redis(c, ["HGETALL", K.votes(s.id, s.i)]))).map(parse).filter(Boolean);
-          const add = async (name, n) => {
-            const k = keyOf(name), old = parse(await redis(c, ["HGET", K.pts, k])) || { name, p: 0 };
-            old.p += n; old.name = name;
-            await redis(c, ["HSET", K.pts, k, JSON.stringify(old)]);
-          };
-          const right = votes.filter(v => v.guess === order[s.i]);
-          for (const v of right) await add(v.name, 1);
-          // si hi ha vots i ningú l'encerta, l'autor guanya un punt per haver-los enganyat
-          if (votes.length && !right.length) {
-            const a = parse(await redis(c, ["HGET", K.ans(s.id), order[s.i]]));
-            if (a) await add(a.name, 1);
-          }
+        const order = parse(await redis(c, ["GET", K.order(s.id)])) || [];
+        const votes = Object.values(hash(await redis(c, ["HGETALL", K.votes(s.id, s.i)]))).map(parse).filter(Boolean);
+        const right = votes.filter(v => v.guess === order[s.i]);
+        const author = parse(await redis(c, ["HGET", K.ans(s.id), order[s.i]]));
+        const deltas = right.map(v => ({ name: v.name, p: 1, right: 1 }));
+        if (author) deltas.push({ name: author.name, p: votes.length && !right.length ? 1 : 0, fooled: votes.length && !right.length ? 1 : 0, guessed: right.length, answers: 1 });
+        if (await redis(c, ["SET", K.award(s.id, s.i), JSON.stringify(deltas), "NX", "EX", TTL])) {
+          await applyDeltas(c, deltas, 1);
           s.stage = 2; await putState(c, s);
+        }
+        break;
+      }
+      case "undo": {
+        if (!same) break;
+        if (s.phase === "summary") { const order = parse(await redis(c, ["GET", K.order(s.id)])) || []; if (order.length) Object.assign(s, { phase: "reveal", i: order.length - 1, stage: 2 }); }
+        else if (s.phase === "reveal" && s.stage === 2) {
+          const d = parse(await redis(c, ["GET", K.award(s.id, s.i)]));
+          if (d) await applyDeltas(c, d, -1);
+          await redis(c, ["DEL", K.award(s.id, s.i)]);
+          s.stage = 1;
+        }
+        else if (s.phase === "reveal" && s.stage === 1) s.stage = 0;
+        else if (s.phase === "reveal" && s.i > 0) Object.assign(s, { i: s.i - 1, stage: 2 });
+        else break;
+        await putState(c, s);
+        break;
+      }
+      case "bots": {
+        if (!s) break;
+        if (s.phase === "answer" && now < s.ends) {
+          for (const n of BOTS) await redis(c, ["HSET", K.ans(s.id), keyOf(n), JSON.stringify({ name: n, text: BOT_TEXT[Math.floor(Math.random() * BOT_TEXT.length)] })]);
+          await redis(c, ["EXPIRE", K.ans(s.id), TTL]);
+        } else if (s.phase === "reveal" && !(s.stage > 0)) {
+          const keys = Object.keys(hash(await redis(c, ["HGETALL", K.ans(s.id)])));
+          for (const n of BOTS) {
+            const opts = keys.filter(k => k !== keyOf(n));
+            if (opts.length) await redis(c, ["HSET", K.votes(s.id, s.i), keyOf(n), JSON.stringify({ name: n, guess: opts[Math.floor(Math.random() * opts.length)] })]);
+          }
+          await redis(c, ["EXPIRE", K.votes(s.id, s.i), TTL]);
         }
         break;
       }
@@ -249,6 +364,7 @@ module.exports = async (req, res) => {
       case "resetScores": {
         await redis(c, ["DEL", K.pts]);
         await redis(c, ["DEL", K.asked]);
+        await redis(c, ["DEL", K.stats]);
         break;
       }
       default: return res.status(400).json({ ok: false, error: "action" });
