@@ -1,0 +1,7 @@
+{
+  "name": "rc-joc-sopar",
+  "private": true,
+  "dependencies": {
+    "redis": "4.7.0"
+  }
+}

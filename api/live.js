@@ -15,12 +15,25 @@ const QIDS = ["concert", "petit", "feina", "mania", "plat", "secret"];
 const TTL = 60 * 60 * 48; // les dades s'esborren soles al cap de 2 dies
 const GRACE = 4000;       // marge per a respostes enviades just al final
 
+// Funciona amb Upstash (KV_REST_API_URL / UPSTASH_REDIS_REST_URL) o amb qualsevol Redis (REDIS_URL / KV_URL).
+let tcp = null;
 function conf() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  return url && token ? { url, token } : null;
+  if (url && token) return { url, token };
+  const r = process.env.REDIS_URL || process.env.KV_URL;
+  return r ? { redisUrl: r } : null;
 }
 async function redis(c, cmd) {
+  if (c.redisUrl) {
+    if (!tcp) {
+      const { createClient } = require("redis");
+      tcp = createClient({ url: c.redisUrl });
+      tcp.on("error", () => {});
+      await tcp.connect();
+    }
+    return tcp.sendCommand(cmd.map(String));
+  }
   const r = await fetch(c.url, {
     method: "POST",
     headers: { Authorization: `Bearer ${c.token}`, "Content-Type": "application/json" },

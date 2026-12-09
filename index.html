@@ -219,12 +219,12 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
     <button id="instBtn" hidden>Instal·lar l'app</button>
     <div class="os">
       <div id="osIos"><b>iPhone (Safari)</b><ol>
-        <li>Obre <b>rc-al-front.vercel.app</b> amb <b>Safari</b>.</li>
+        <li>Obre <b>rc-joc-sopar.vercel.app</b> amb <b>Safari</b>.</li>
         <li>Toca el botó <span class="k">Compartir ⬆︎</span> (a baix, o al menú <span class="k">···</span>).</li>
         <li>Tria <span class="k">Afegir a la pantalla d'inici</span> i després <span class="k">Afegir</span>.</li>
         <li>Obre el joc des de la icona <b>RC</b>.</li></ol></div>
       <div id="osAnd"><b>Android (Chrome)</b><ol>
-        <li>Obre <b>rc-al-front.vercel.app</b> amb <b>Chrome</b>.</li>
+        <li>Obre <b>rc-joc-sopar.vercel.app</b> amb <b>Chrome</b>.</li>
         <li>Toca el menú <span class="k">⋮</span> de dalt a la dreta.</li>
         <li>Tria <span class="k">Instal·lar l'aplicació</span> o <span class="k">Afegir a la pantalla d'inici</span>.</li>
         <li>Obre el joc des de la icona <b>RC</b>.</li></ol></div>
@@ -445,7 +445,7 @@ function drawRes(){
   ${board}
   <ul>${st.log.map((x,k)=>`<li class="${x.ok?"y":"p"}" data-k="${k}">${esc(x.w)}</li>`).join("")||"<li>Cap paraula. Ningú t'ha ajudat?</li>"}</ul>
   <div class="act"><button id="again">${st.tr?"Torn de "+esc(tName(T.turn)):"Següent jugador"}</button><button class="ghost" id="share">Compartir</button><button class="ghost" id="back">Tornar al menú</button></div>`;
-  $("#share").onclick=e=>shareTxt(e.currentTarget,`RC al Front 🎉 ${st.entry.n}: ${pts} ${pts===1?"punt":"punts"} en ${dur} s${st.ch?" (repte: "+st.ch+")":""}`+(st.tr?"\n"+T.names.map((n,i)=>tName(i)+": "+tScore(i)).join(" · "):"")+"\nrc-al-front.vercel.app");
+  $("#share").onclick=e=>shareTxt(e.currentTarget,`RC al Front 🎉 ${st.entry.n}: ${pts} ${pts===1?"punt":"punts"} en ${dur} s${st.ch?" (repte: "+st.ch+")":""}`+(st.tr?"\n"+T.names.map((n,i)=>tName(i)+": "+tScore(i)).join(" · "):"")+"\nrc-joc-sopar.vercel.app");
   $("#res ul").onclick=e=>{const li=e.target.closest("li[data-k]");if(!li)return;const x=st.log[+li.dataset.k];x.ok=!x.ok;drawRes()};
   $("#again").onclick=()=>{const tm=!!st.tr,c=st.cat;quit();pl.value="";store.set("rc.player","");if(tm)start(c);else pl.focus()};$("#back").onclick=quit;
 }
@@ -466,7 +466,7 @@ async function api(body){
   const j=await r.json();if(j.now)off=j.now-Date.now();if(!j.ok)throw new Error(j.error||"error");return j;
 }
 const left=s=>Math.max(0,Math.ceil((s.ends-(Date.now()+off))/1000));
-const offline=()=>location.hostname.endsWith("vercel.app")||location.hostname.includes("rubioclotet")?"No es pot connectar amb el joc. Comprova la connexió i torna-ho a provar.":"El «Qui és qui?» només funciona a rc-al-front.vercel.app.";
+const offline=()=>location.hostname.endsWith("vercel.app")||location.hostname.includes("rubioclotet")?"No es pot connectar amb el joc. Comprova la connexió i torna-ho a provar.":"El «Qui és qui?» només funciona a rc-joc-sopar.vercel.app.";
 let poll=0,tickT=0;
 function stopLoops(){clearInterval(poll);clearInterval(tickT);poll=tickT=0}
 function ovClose(o){stopLoops();o.className="ov";o.innerHTML="";fxStop()}
