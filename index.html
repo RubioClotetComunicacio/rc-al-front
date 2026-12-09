@@ -159,6 +159,10 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
   <div class="row" id="mode"></div>
   <section class="tm" id="tm" hidden></section>
 
+  <div class="lbl">Reptes sorpresa <small style="font-weight:600;opacity:.75">(opcional)</small></div>
+  <p class="mini" style="margin:-4px 0 8px">Si els activeu, algunes rondes surten amb una norma especial: només mímica, pistes cantades…</p>
+  <div class="row" id="chal"></div>
+
   <label class="who"><span class="lbl" style="margin:0" id="whoL">Qui juga ara?</span>
     <input id="player" list="team" autocomplete="off" placeholder="Escriu el teu nom">
     <datalist id="team"></datalist></label>
@@ -173,9 +177,6 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
     <div class="row" id="times"></div>
     <div class="lbl">Control</div>
     <div class="row" id="ctrl"></div>
-    <div class="lbl">Reptes sorpresa</div>
-    <p class="mini" style="margin:-4px 0 8px">Algunes rondes surten amb una norma especial: només mímica, pistes cantades…</p>
-    <div class="row" id="chal"></div>
     <div class="lbl">So</div>
     <div class="row" id="snd"></div>
   </details>
@@ -236,7 +237,7 @@ const D={
  equip:{t:"L'equip",d:"Els de casa, jefes inclosos",w:["Humbi","Rubio","Cris","Ivan","Maria","Mònica","Clàudia","Ester","Paula","Ingrid","Peixo (Aleix)","Laia","Serra","Claudi","Becari","Worker of the month"]},
  clients:{t:"Clients",d:"Els que ens paguen les factures",w:["Fitness Vic","RVJA","Bertran Codina","Innova Consulting","Cugat Mèdia","Samsó","Risart","Eix Prevenció","Segure Classic","Antonio Lobito","Civia","Carvan","Tres C","Casa Mas","Talents Cuina","Casa Gispert","Bagel","Prefabricats Arumí","Flaix FM","Pilarín Bayés","Patufet","9GEN","Mazoni","CBG","Masalo","Milos","Salgot"]},
  casa:{t:"La casa RC",d:"Projectes, mítics i coses nostres",w:["Premis Innovacat","Making Things Happen","RCEVENTS","Toros de Veritat","Vic Ciutat de Bici","Sopar d'empresa","SAVE THE DATA","SLICE","Trends","Warning","Tatiki","RC Day","Pebre","Festa dels serveis","Venus parint un panetone","Persona piles","Vermut","Piti","Ron"]},
- feina:{t:"El dia a dia",d:"Eines, xarxes i reunions",w:["Asana","Loomly","Instagram","Squarespace","Shopify","Newsletter","Briefing","Reel","Videolitzar imatges","Algoritme","Shooting","Aftermovie","Reunió","Cafè","Feedback","Copy","Logo","Brainstorming","Dron","Patrocinador","Tipografia","Nevera","Ordinador","Influencer","Home office","Magnific"]}
+ feina:{t:"El dia a dia",d:"Eines, xarxes i reunions",w:["Asana","Loomly","Instagram","Squarespace","Shopify","Newsletter","Briefing","Reel","Videolitzar imatges","Algoritme","Shooting","Aftermovie","Reunió","Cafè","Feedback","Copy","Logo","Brainstorming","Dron","Patrocinador","Tipografia","Nevera","Ordinador","Influencer","Home office","Magnific","Futbolí","Calefacció"]}
 };
 const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -263,12 +264,12 @@ function chips(el,opts,cur,cb){
 chips($("#times"),[[30,"30 s"],[60,"60 s"],[90,"90 s"],[120,"2 min"]],dur,v=>{dur=+v;store.set("rc.dur",dur)});
 chips($("#ctrl"),[["tap","Tocant la pantalla"],["tilt","Inclinant el mòbil"],["tiltInv","Inclinació invertida"]],ctrl,v=>{ctrl=v;store.set("rc.ctrl",ctrl)});
 let chal=store.get("rc.chal","off");
-chips($("#chal"),[["off","No"],["some","De tant en tant"],["all","Cada ronda"]],chal,v=>{chal=v;store.set("rc.chal",v)});
-function cfgSum(){$("#cfgSum").textContent=[dur+" s",{tap:"tocant",tilt:"inclinant",tiltInv:"inclinació invertida"}[ctrl],chal==="off"?"sense reptes":"amb reptes",(typeof sound==="undefined"||sound!=="off")?"amb so":"sense so"].join(" · ")}
+chips($("#chal"),[["off","Sense reptes"],["some","De tant en tant"],["all","Cada ronda"]],chal,v=>{chal=v;store.set("rc.chal",v)});
+function cfgSum(){$("#cfgSum").textContent=[dur+" s",{tap:"tocant",tilt:"inclinant",tiltInv:"inclinació invertida"}[ctrl],(typeof sound==="undefined"||sound!=="off")?"amb so":"sense so"].join(" · ")}
 $("#cfg").addEventListener("click",()=>setTimeout(cfgSum));
 
 /* jugador i rànquing */
-const CH=["Només mímica, sense parlar","Pistes d'una sola paraula","Pistes cantades","Com un locutor de ràdio","Xiuxiuejant","Tot en anglès","Tot en castellà","Imitant un dels jefes","Sense dir cap nom propi","Com si fos un briefing de client","Amb accent d'Osona molt exagerat","Pistes només amb sorolls"];
+const CH=["Només mímica, sense parlar","Pistes d'una sola paraula","Pistes cantades","Com un locutor de ràdio","Xiuxiuejant","Tot en anglès","Tot en castellà","Sense dir cap nom propi","Com si fos un briefing de client","Pistes només amb sorolls"];
 const TEAM=["Humbi","Rubio","Cris","Ivan","Maria","Mònica","Clàudia","Ester","Paula","Ingrid","Peixo","Laia","Serra","Claudi"];
 $("#team").innerHTML=TEAM.map(n=>`<option value="${esc(n)}">`).join("");
 const pl=$("#player");pl.value=store.get("rc.player","");
