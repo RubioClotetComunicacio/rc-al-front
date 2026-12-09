@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>RC al Front</title>
-<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació, rànquing de jugadors, mode per equips amb marcador, reptes sorpresa, podi final i un segon joc en directe, Qui és qui?, on tothom respon una pregunta des del mòbil i després s'endevina de qui és cada resposta. Es pot instal·lar a la pantalla d'inici com una app.">
+<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Una portada amb dos jocs. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació, rànquing de jugadors, mode per equips amb marcador, reptes sorpresa, podi final i un segon joc en directe, Qui és qui?, on tothom respon una pregunta des del mòbil i després s'endevina de qui és cada resposta. Es pot instal·lar a la pantalla d'inici com una app.">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ff3b2f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -86,6 +86,21 @@ border:3px solid var(--line);border-radius:18px;padding:16px 18px;min-height:76p
 .cfg .lbl:first-of-type{margin-top:12px}
 .rank .fin,.tmb .fin{margin-top:12px;background:var(--fg);color:var(--bg);border:0;border-radius:999px;padding:12px 20px;min-height:48px;font-weight:800;font-size:17px}
 #chalTag{display:block;text-align:center;font-weight:800}
+[hidden]{display:none!important}
+.home{min-height:100svh;display:flex;flex-direction:column;justify-content:center;gap:22px;padding-block:40px}
+.home h1{font-size:clamp(46px,13vw,92px);letter-spacing:-.02em}
+.home .stamp{align-self:flex-start}
+.games{display:grid;gap:18px;margin-top:8px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:14px;align-items:center;text-decoration:none;color:var(--ink);
+border:3px solid var(--line);border-radius:22px;padding:24px 24px;min-height:130px;box-shadow:8px 8px 0 var(--line);transition:transform .12s,box-shadow .12s}
+.game:active{transform:translate(5px,5px);box-shadow:3px 3px 0 var(--line)}
+.game b{font-family:"Archivo Black";font-weight:400;font-size:clamp(32px,9vw,48px);line-height:1.05}
+.game small{grid-column:1;font-size:16px;font-weight:600;margin-top:6px;opacity:.8}
+.game span{grid-row:1/3;grid-column:2;font-family:"Archivo Black";font-size:40px}
+.g1{background:var(--paper)}.g2{background:var(--pass)}
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:800;color:inherit;text-decoration:none;margin-bottom:6px}
+.qside{display:grid;gap:14px;margin-top:8px}
+.qside .cat b{font-size:30px}
 .qq{margin-top:22px;background:var(--ink);color:var(--paper);border-radius:18px;padding:20px;box-shadow:6px 6px 0 var(--line)}
 .qq h2{font-size:clamp(30px,8vw,44px)}
 .qq p{margin:6px 0 0}
@@ -167,11 +182,37 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
 .act button.ghost{background:transparent;color:var(--paper);border:3px solid var(--paper)}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
 .pop{animation:pop .22s ease-out}
-@media(prefers-reduced-motion:reduce){.pop,#time.hurry{animation:none}.cat{transition:none}}
+@media(prefers-reduced-motion:reduce){.pop,#time.hurry{animation:none}.cat,.game{transition:none}}
 </style>
 </head>
 <body>
-<main class="wrap" id="menu">
+<main class="wrap home" id="home">
+  <span class="stamp">Sopar d'empresa</span>
+  <h1>Els jocs del sopar RC</h1>
+  <nav class="games">
+    <a class="game g1" href="#front"><b>RC al Front</b><small>El mòbil al front i endevina les paraules</small><span aria-hidden="true">→</span></a>
+    <a class="game g2" href="#qui-es-qui"><b>Qui és qui?</b><small>Tothom respon i endevineu de qui és cada resposta</small><span aria-hidden="true">→</span></a>
+  </nav>
+</main>
+
+<main class="wrap" id="qui" hidden>
+  <a class="back" href="#">← Inici</a>
+  <div class="hero"><div><h1>Qui és qui?</h1>
+    <p style="margin-bottom:0">Surt una pregunta, tothom la respon des del seu mòbil i, quan s'acaba el temps, endevineu de qui és cada resposta.</p></div></div>
+  <div class="qside">
+    <button class="cat play" id="qFormBtn"><span><b>Respondre</b><small>Per a tothom: posa el teu nom i espera la pregunta</small></span><span class="n">✍︎</span></button>
+    <button class="cat play" id="qPlayBtn"><span><b>Portar el joc</b><small>Només un mòbil: llança les preguntes i revela les respostes</small></span><span class="n">★</span></button>
+  </div>
+  <div class="how"><b>Com es juga</b><ol>
+    <li>Qui porta el joc tria la pregunta i el temps.</li>
+    <li>La resta la veieu al vostre mòbil i hi responeu. Es pot corregir fins que s'acaba el temps.</li>
+    <li>Quan s'acaba, surten les respostes una a una, sense nom. Debateu de qui és i reveleu-ho.</li>
+    <li>Al final surt la llista amb totes les respostes i qui les ha escrites.</li></ol>
+    <p class="mini" id="quiTeams"></p></div>
+</main>
+
+<main class="wrap" id="menu" hidden>
+  <a class="back" href="#">← Inici</a>
   <div class="hero">
     <div>
       <h1>RC al Front</h1>
@@ -193,13 +234,6 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
     <datalist id="team"></datalist></label>
   <div class="lbl"></div>
   <div class="cats" id="cats"></div>
-
-  <section class="qq" id="qq">
-    <h2>Qui és qui?</h2>
-    <p>Surt una pregunta, tothom la respon des del seu mòbil i, quan s'acaba el temps, endevineu de qui és cada resposta.</p>
-    <p class="mini" style="opacity:.8">Un mòbil porta el joc i llança les preguntes. La resta toqueu «Respondre».</p>
-    <div class="row"><button id="qFormBtn">Respondre</button><button class="ghost" id="qPlayBtn">Portar el joc</button></div>
-  </section>
 
   <section class="rank" id="rank"></section>
 
@@ -559,6 +593,15 @@ function qReveal(s,answers){
   draw();
 }
 $("#qFormBtn").onclick=qJoin;$("#qPlayBtn").onclick=qHost;
+
+/* inici i les dues pantalles */
+function route(){
+  const h=location.hash.slice(1),v=h==="front"?"menu":h==="qui-es-qui"?"qui":"home";
+  for(const id of ["home","menu","qui"])$("#"+id).hidden=id!==v;
+  $("#quiTeams").textContent=T.on?"Mode per equips activat: després de revelar cada resposta podreu donar el punt a l'equip que l'hagi encertada. Es configura a RC al Front.":"";
+  scrollTo(0,0);
+}
+addEventListener("hashchange",route);route();
 
 async function shareTxt(btn,text){
   const old=btn.textContent;
