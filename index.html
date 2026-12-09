@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>RC al Front</title>
-<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació, rànquing de jugadors, mode per equips amb marcador, reptes sorpresa i podi final. Es pot instal·lar a la pantalla d'inici com una app.">
+<meta name="claude:search" content="Joc de festa per endevinar paraules amb el mòbil al front: els companys donen pistes i el jugador encerta o passa abans que s'acabi el temps. Targetes personalitzades d'una agència, de l'equip, clients i coses de la casa, totes barrejades. Pantalla de color viu amb paraules enormes, compte enrere, control per inclinació, rànquing de jugadors, mode per equips amb marcador, reptes sorpresa, podi final i un segon joc, Qui és qui?, per endevinar de qui són respostes personals. Es pot instal·lar a la pantalla d'inici com una app.">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ff3b2f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -86,6 +86,31 @@ border:3px solid var(--line);border-radius:18px;padding:16px 18px;min-height:76p
 .cfg .lbl:first-of-type{margin-top:12px}
 .rank .fin,.tmb .fin{margin-top:12px;background:var(--fg);color:var(--bg);border:0;border-radius:999px;padding:12px 20px;min-height:48px;font-weight:800;font-size:17px}
 #chalTag{display:block;text-align:center;font-weight:800}
+.qq{margin-top:22px;background:var(--ink);color:var(--paper);border-radius:18px;padding:20px;box-shadow:6px 6px 0 var(--line)}
+.qq h2{font-size:clamp(30px,8vw,44px)}
+.qq p{margin:6px 0 0}
+.qq .row{margin-top:14px}
+.qq .row button{border:0;border-radius:999px;padding:12px 20px;min-height:48px;font-weight:800;font-size:17px;background:var(--red);color:var(--ink)}
+.qq .row button.ghost{background:transparent;color:var(--paper);border:3px solid var(--paper)}
+.ov{position:fixed;inset:0;z-index:7;display:none;flex-direction:column;background:var(--ink);color:var(--paper);overflow:auto;
+padding:max(14px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
+.ov.on{display:flex}
+.ov .top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800}
+.ov .top button{background:rgba(255,255,255,.12);color:inherit;border:0;border-radius:999px;padding:8px 14px;min-height:44px;font-weight:800}
+.ov form{max-width:640px;width:100%;margin:10px auto 0}
+.ov label{display:block;margin-top:16px;font-weight:800}
+.ov input,.ov textarea{display:block;width:100%;margin-top:6px;font:16px/1.4 Archivo,sans-serif;border:2px solid rgba(255,255,255,.35);border-radius:12px;padding:12px;background:rgba(255,255,255,.06);color:inherit}
+.ov textarea{min-height:58px;resize:vertical}
+.ov input:focus,.ov textarea:focus{border-color:var(--pass);outline:0}
+.ov .send{margin-top:20px;width:100%;border:0;border-radius:999px;padding:16px;min-height:54px;font-weight:800;font-size:18px;background:var(--red);color:var(--ink)}
+.ov .msg{margin-top:12px;font-weight:800;color:var(--pass)}
+.qcard{flex:1;display:grid;place-items:center;text-align:center;padding:10px 0}
+.qcard .lead{font-weight:800;font-size:clamp(18px,4vw,26px);opacity:.75;margin-bottom:12px}
+.qcard .ans{font-family:"Archivo Black";font-size:clamp(28px,min(8vw,9vh),72px);line-height:1.08;overflow-wrap:anywhere;text-wrap:balance}
+.qcard .who{font-family:"Archivo Black";font-size:clamp(44px,13vw,110px);color:var(--pass);line-height:1}
+.qbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.qbtns button{border:0;border-radius:999px;padding:14px 22px;min-height:52px;font-weight:800;font-size:18px;background:var(--red);color:var(--ink)}
+.qbtns button.ghost{background:transparent;color:var(--paper);border:3px solid var(--paper)}
 #final{position:fixed;inset:0;z-index:8;display:none;flex-direction:column;background:var(--ink);color:var(--paper);overflow:auto;
 padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
 #final.on{display:flex}
@@ -169,6 +194,13 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
   <div class="lbl"></div>
   <div class="cats" id="cats"></div>
 
+  <section class="qq" id="qq">
+    <h2>Qui és qui?</h2>
+    <p>Cadascú respon unes preguntes personals des del mòbil. Al sopar surten les respostes i heu d'endevinar de qui són.</p>
+    <p class="mini" id="qCount" style="opacity:.8"></p>
+    <div class="row"><button id="qFormBtn">Respondre les preguntes</button><button class="ghost" id="qPlayBtn">Jugar</button></div>
+  </section>
+
   <section class="rank" id="rank"></section>
 
   <details class="cfg" id="cfg">
@@ -229,6 +261,8 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
   <div class="hint" id="hint"><span>← Passa</span><span>Encert →</span></div>
 </section>
 <section id="final" aria-live="polite"></section>
+<section class="ov" id="qForm"></section>
+<section class="ov" id="qPlay" aria-live="polite"></section>
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <script>
@@ -415,6 +449,93 @@ function drawRes(){
   $("#res ul").onclick=e=>{const li=e.target.closest("li[data-k]");if(!li)return;const x=st.log[+li.dataset.k];x.ok=!x.ok;drawRes()};
   $("#again").onclick=()=>{const tm=!!st.tr,c=st.cat;quit();pl.value="";store.set("rc.player","");if(tm)start(c);else pl.focus()};$("#back").onclick=quit;
 }
+/* ---------- Qui és qui? ---------- */
+const QS=[
+ {id:"concert",q:"El primer concert on vas anar",lead:"El meu primer concert va ser…",ph:"Grup, lloc, any…"},
+ {id:"talent",q:"Un talent ocult o una cosa que se't dona sorprenentment bé",lead:"El meu talent ocult:",ph:"Per exemple: faig malabars"},
+ {id:"petit",q:"Què volies ser de petit/a?",lead:"De petit/a volia ser…",ph:"Astronauta, cantant…"},
+ {id:"feina",q:"La feina més estranya que has fet mai",lead:"La feina més estranya que he fet:",ph:""},
+ {id:"mania",q:"Una mania teva",lead:"Una mania meva:",ph:""},
+ {id:"fugir",q:"Si poguessis, on fugiries un mes?",lead:"Si pogués, fugiria un mes a…",ph:""},
+ {id:"sopar",q:"Què demanaries per a l'últim sopar de la teva vida?",lead:"El meu últim sopar seria…",ph:""},
+ {id:"canco",q:"Una cançó que no pots evitar cantar quan sona",lead:"No puc evitar cantar…",ph:""},
+ {id:"aprendre",q:"Una cosa que t'agradaria aprendre",lead:"M'agradaria aprendre…",ph:""},
+ {id:"secret",q:"Una cosa de tu que poca gent de la feina sap",lead:"Poca gent de la feina sap que…",ph:""}
+];
+const API="/api/answers";
+let qPeople=null;
+async function qLoad(){
+  try{const r=await fetch(API,{cache:"no-store"});const j=await r.json();if(!j.ok)throw new Error(j.error);qPeople=j.people;return ""}
+  catch(e){qPeople=null;return location.hostname.endsWith("vercel.app")||location.hostname.includes("rubioclotet")?"Encara no s'ha pogut connectar amb les respostes. Torna-ho a provar en un moment.":"El «Qui és qui?» només funciona a rc-al-front.vercel.app."}
+}
+async function qCount(){
+  const err=await qLoad();
+  $("#qCount").textContent=err||(qPeople.length?`Ja han respost ${qPeople.length} ${qPeople.length===1?"persona":"persones"}: ${qPeople.map(p=>p.name).join(", ")}.`:"Encara no ha respost ningú.");
+}
+qCount();
+function qOpenForm(){
+  const F=$("#qForm"),saved=store.get("rc.qform",{name:"",answers:{}});
+  if(!saved.answers)saved.answers={};
+  F.innerHTML=`<div class="top"><b>Les teves respostes</b><button type="button" data-close>✕ Tancar</button></div>
+  <form id="qf" autocomplete="off">
+    <p class="mini" style="opacity:.8">Respon com a mínim 3 preguntes; com més, millor. Ningú veurà el teu nom fins que es reveli al joc. Si tornes a enviar-ho amb el mateix nom, se substitueixen les respostes.</p>
+    <label>El teu nom<input name="name" list="team" required maxlength="40" value="${esc(saved.name||"")}" placeholder="Com et diuen a la feina"></label>
+    ${QS.map((q,i)=>`<label>${i+1}. ${esc(q.q)}<textarea name="${q.id}" maxlength="200" placeholder="${esc(q.ph)}">${esc(saved.answers[q.id]||"")}</textarea></label>`).join("")}
+    <button class="send">Enviar respostes</button><div class="msg" id="qmsg" role="status"></div>
+  </form>`;
+  F.className="ov on";F.scrollTop=0;
+  $("#qf").onsubmit=async e=>{
+    e.preventDefault();const fd=new FormData(e.target),name=String(fd.get("name")||"").trim(),answers={};
+    for(const q of QS){const v=String(fd.get(q.id)||"").trim();if(v)answers[q.id]=v}
+    const m=$("#qmsg");store.set("rc.qform",{name,answers});
+    if(!name){m.textContent="Falta el teu nom.";return}
+    if(Object.keys(answers).length<3){m.textContent="Respon com a mínim 3 preguntes.";return}
+    m.textContent="Enviant…";
+    try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,answers})});const j=await r.json();
+      if(!j.ok)throw new Error(j.error);store.set("rc.qform",{name:"",answers:{}});qCount();
+      F.innerHTML=`<div class="top"><b>Les teves respostes</b><button type="button" data-close>✕ Tancar</button></div>
+      <div class="qcard"><div><div class="ans">Gràcies, ${esc(name)}!</div><p class="lead" style="margin-top:14px">Ja estàs dins del joc. Les respostes queden amagades fins al sopar.</p>
+      <div class="qbtns"><button id="qOther">Respon una altra persona</button><button class="ghost" data-close>Tancar</button></div></div></div>`;
+      $("#qOther").onclick=qOpenForm}
+    catch(err){m.textContent=String(err.message)==="full"?"Ja hi ha massa respostes guardades.":"No s'ha pogut enviar. Comprova la connexió i torna-ho a provar."}
+  };
+}
+let Q=null;
+async function qStart(){
+  const P=$("#qPlay");P.className="ov on";P.innerHTML=`<div class="top"><b>Qui és qui?</b><button data-close>✕ Sortir</button></div><div class="qcard"><div class="lead">Carregant respostes…</div></div>`;
+  const err=await qLoad();
+  if(err||!qPeople.length){P.querySelector(".qcard").innerHTML=`<div><div class="lead">${esc(err||"Encara no ha respost ningú.")}</div></div>`;return}
+  const seen=new Set(store.get("rc.qseen",[]));
+  let items=qPeople.flatMap(p=>QS.filter(q=>p.answers[q.id]).map(q=>({n:p.name,q,a:p.answers[q.id],k:p.name+"|"+q.id})));
+  const total=items.length;items=items.filter(x=>!seen.has(x.k));
+  for(let i=items.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[items[i],items[j]]=[items[j],items[i]]}
+  for(let i=1;i<items.length;i++)if(items[i].n===items[i-1].n){const j=items.findIndex((x,k)=>k>i&&x.n!==items[i-1].n);if(j>0)[items[i],items[j]]=[items[j],items[i]]}
+  Q={items,i:0,total,seen,done:total-items.length};qCard(false);
+}
+function qCard(rev){
+  const P=$("#qPlay"),x=Q.items[Q.i];
+  const top=`<div class="top"><b>Qui és qui? · ${Math.min(Q.done+Q.i+1,Q.total)} de ${Q.total}</b><button data-close>✕ Sortir</button></div>`;
+  if(!x){P.innerHTML=top+`<div class="qcard"><div><div class="ans">Ja han sortit totes!</div><p class="lead" style="margin-top:14px">${Q.total} respostes de ${qPeople.length} persones.</p>
+    <div class="qbtns"><button id="qAgain">Tornar a començar</button></div></div></div>`;
+    $("#qAgain").onclick=()=>{store.set("rc.qseen",[]);qStart()};return}
+  const teams=T.on?`<p class="lead" style="margin:18px 0 8px">Qui l'ha encertat?</p><div class="qbtns">${T.names.map((n,i)=>`<button data-t="${i}">${esc(tName(i))} +1</button>`).join("")}<button class="ghost" data-t="-1">Ningú</button></div>`
+    :`<div class="qbtns" style="margin-top:20px"><button data-t="-1">Següent</button></div>`;
+  P.innerHTML=top+`<div class="qcard"><div>
+    <div class="lead">${esc(x.q.lead)}</div><div class="ans pop">«${esc(x.a)}»</div>
+    ${rev?`<p class="lead" style="margin:22px 0 4px">És de…</p><div class="who pop">${esc(x.n)}</div>${teams}`:`<div class="qbtns" style="margin-top:28px"><button id="qRev">Revelar</button><button class="ghost" id="qSkip">Saltar</button></div>`}
+  </div></div>`;
+  if(rev)return;
+  $("#qRev").onclick=()=>{Q.seen.add(x.k);store.set("rc.qseen",[...Q.seen]);beep(660,.09);setTimeout(()=>beep(990,.2),90);confetti();qCard(true)};
+  $("#qSkip").onclick=()=>{Q.items.push(Q.items.splice(Q.i,1)[0]);qCard(false)};
+}
+$("#qPlay").addEventListener("click",e=>{
+  const b=e.target.closest("[data-t]");if(!b||!Q)return;
+  const t=+b.dataset.t;if(t>=0){T.rounds.push({team:t,p:1,q:1});saveT();drawTeams()}
+  fxStop();Q.i++;qCard(false);
+});
+document.addEventListener("click",e=>{const c=e.target.closest("[data-close]");if(!c)return;const o=c.closest(".ov");o.className="ov";o.innerHTML="";fxStop();qCount()});
+$("#qFormBtn").onclick=qOpenForm;$("#qPlayBtn").onclick=qStart;
+
 async function shareTxt(btn,text){
   const old=btn.textContent;
   try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e&&e.name==="AbortError")return}
@@ -424,7 +545,7 @@ async function shareTxt(btn,text){
 function finale(){
   const F=$("#final");let items,title,sub,rest="";
   if(T.on){
-    items=T.names.map((n,i)=>({n:tName(i),p:tScore(i),x:T.rounds.filter(r=>r.team===i).length+" rondes"})).sort((a,b)=>b.p-a.p);
+    items=T.names.map((n,i)=>({n:tName(i),p:tScore(i),x:T.rounds.filter(r=>r.team===i&&!r.q).length+" rondes"})).sort((a,b)=>b.p-a.p);
     title=items[0].p>0?"Guanya "+items[0].n+"!":"Encara no ha puntuat cap equip";sub="Final de la nit per equips";
   }else{
     const best={};for(const r of rank){if(!best[r.n]||r.p>best[r.n].p)best[r.n]={n:r.n,p:r.p,x:"millor ronda"}}
