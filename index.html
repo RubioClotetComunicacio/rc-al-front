@@ -747,7 +747,7 @@ $("#qGo").onclick=qEnter;
 /* ---------- Qui és més probable que…? ---------- */
 /* Cada frase és, en secret, una categoria dels Premis RC: pregunta (PH), premi (AW) i guanyador decidit per l'organització (AWW). */
 const PH=["et robi el metxero", "contesti un correu a les 6 del matí", "la confonguin amb un camioner per la tos", "arribi tard al seu propi casament i en culpi els convidats", "perdi el mòbil aquesta nit (o en qualsevol moment)", "demà a les 6 del matí estigui d'excursió a cavall pels fiords noruecs", "li ratllin el cotxe al barri perillós de l'oficina", "ens faci agafar una hipotèrmia a l'oficina per deixar la porta oberta", "tothom es pensi que és de Vic2 de tota la vida", "la líï enmig d'un podcast", "no li diguin mai per anar a jugar a pàdel", "faci un zasca al seu fill d'un any", "canviï la seva nòvia per una IA"];
-const AW=["🔥 Un metxero", "🪫 Una pila", "🍬 Uns caramels per a la tos", "⏰ Un rellotge de plàstic de la fira", "📞 Un telèfon de joguina amb cordó", "☕ Una càpsula de cafè", "🖊️ Un retolador negre per pintar les ratllades del cotxe", "🧥 Una dessuadora", "🚬 Un cegarro", "🍾 Un tap de suro", "🎾 Una pilota de pàdel", "🫧 Un pot de bombolles", "🤖 Un val de subscripció vitalícia a Claude"];
+const AW=["🔥 Un metxero", "🪫 Una pila", "🍬 Uns caramels per a la tos", "⏰ Un rellotge", "📞 Un telèfon de joguina", "☕ Una càpsula de cafè", "🖊️ Un retolador negre per pintar les ratllades del cotxe", "🧥 Una dessuadora", "🚬 Un cegarro", "🍾 Un tap de suro", "🎾 Una pilota de pàdel", "🫧 Un pot de bombolles", "🤖 Un val de subscripció vitalícia a Claude"];
 const AWW=["Rubio", "Humbi", "Maria", "Peixo", "Mònica", "Paula", "Clàudia", "Laia", "Ester", "Ingrid", "Serra", "Cris", "Ivan"];
 const AWARDEES=TEAM.filter(n=>n!=="Claudi");
 const MPI="/api/live?g=prob",M=$("#mPlay");
@@ -883,7 +883,7 @@ function galaDraw(){
     confetti();return;
   }
   const c=cats[i],head=`<div class="gk">${`Premi ${i+1} de ${L} · el premi és…`}</div><div class="gt">${esc(c.title)}</div>`;
-  const q=`<div class="gs">A qui és més probable que ${esc(c.q)}?</div>`;
+  const q=`<div class="gs">Qui és més probable que ${esc(c.q)}?</div>`;
   if(st===0)GV.innerHTML=`<div class="qcard"><div style="width:100%">${head}${q}<div class="gb"><button data-g="next">Veure els nominats</button></div>${nav}</div></div>`;
   else if(st===1)GV.innerHTML=`<div class="qcard"><div style="width:100%">${head}<div class="gk" style="margin-top:8px">Els nominats són…</div>
       <div class="noms">${c.noms.map(n=>`<div class="pop">${av(n)}${esc(n)}</div>`).join("")}</div>
