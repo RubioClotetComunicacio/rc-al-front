@@ -746,8 +746,8 @@ $("#qGo").onclick=qEnter;
 
 /* ---------- Qui és més probable que…? ---------- */
 /* Cada frase és, en secret, una categoria dels Premis RC (mateix ordre que AW). L'última és l'MVP. */
-const PH=["enviï un àudio de més de 3 minuts","contesti un WhatsApp de feina a les 11 de la nit","sobrevisqui a un apocalipsi zombi a l'oficina","arribi tard al seu propi casament","es mengi el tàper d'un altre de la nevera","acabi cantant al karaoke aquesta nit","tingui 20 pestanyes obertes ara mateix","enviï un missatge al grup equivocat","rigui en el moment menys adequat","sigui l'últim a marxar del sopar","es converteixi en jefe","perdi el mòbil aquesta nit","es faci viral a TikTok","salvi un projecte a l'últim minut"];
-const AW=["Premi Àudio Infinit","Premi Sempre Connectat","Premi Supervivent Zombi","Premi Cinc Minutets Més","Premi Lladre de la Nevera","Premi Veu del Karaoke","Premi Multitasca Extrema","Premi Grup Equivocat","Premi Riure Inoportú","Premi Tancar el Local","Premi Futur Jefe","Premi On és el meu mòbil?","Premi Estrella de TikTok","MVP de l'any"];
+const PH=["et robi el metxero","enviï un àudio de més de 3 minuts","contesti un WhatsApp de feina a les 11 de la nit amb el mòbil a l'1%","arribi tard al seu propi casament","es mengi el tàper d'un altre de la nevera","acabi cantant al karaoke aquesta nit","tingui 20 pestanyes obertes ara mateix","perdi el mòbil aquesta nit","sobrevisqui a un apocalipsi zombi a l'oficina","rigui en el moment menys adequat","sigui l'últim a marxar del sopar (i el primer a tenir ressaca)","es converteixi en jefe","es faci viral a TikTok","salvi un projecte a l'últim minut"];
+const AW=["🔥 Un metxero","🎧 Uns auriculars","🔋 Un carregador de mòbil","⏰ Un despertador","🥡 Un tàper","🎤 Un micròfon de joguina","📝 Un bloc de pòsits","📿 Un cordó per penjar-se el mòbil","🔦 Una llanterna","🤡 Un nas de pallasso","🕶️ Unes ulleres de sol","👑 Una corona","🤳 Un pal de selfie","🏆 MVP de l'any"];
 const AWARDEES=TEAM.filter(n=>n!=="Claudi");
 const MPI="/api/live?g=prob",M=$("#mPlay");
 let MJ=null,mkey="",mpoll=0,mbusy=false;
@@ -889,7 +889,7 @@ function galaDraw(){
       <table>${cats.map(c=>`<tr><td>${esc(c.title)}</td><td><b>${av(c.win)}${esc(c.win||"—")}</b></td></tr>`).join("")}</table>${nav}</div></div>`;
     confetti();return;
   }
-  const c=cats[i],head=`<div class="gk">${c.mvp?"El premi seriós":`Premi ${i+1} de ${L-1}`}</div><div class="gt">${esc(c.title)}</div>`;
+  const c=cats[i],head=`<div class="gk">${c.mvp?"El premi seriós":`Premi ${i+1} de ${L-1} · el premi és…`}</div><div class="gt">${esc(c.title)}</div>`;
   const q=`<div class="gs">A qui és més probable que ${esc(c.q)}?</div>`;
   if(st===0)GV.innerHTML=`<div class="qcard"><div style="width:100%">${head}${c.mvp?`<div class="gs">El reconeixement més seriós de la nit</div>`:q}<div class="gb"><button data-g="next">Veure els nominats</button></div>${nav}</div></div>`;
   else if(st===1)GV.innerHTML=`<div class="qcard"><div style="width:100%">${head}<div class="gk" style="margin-top:8px">Els nominats són…</div>
