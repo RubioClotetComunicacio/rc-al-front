@@ -177,7 +177,8 @@ async function front(c, req, b) {
 }
 
 // ---------- Qui és més probable que…? (?g=prob) ----------
-const MP = { state: "mp:state", votes: id => `mp:votes:${id}`, host: "mp:host", seen: "mp:seen", used: "mp:used" };
+const MP = { state: "mp:state", votes: id => `mp:votes:${id}`, host: "mp:host", seen: "mp:seen", used: "mp:used", tally: i => `mp:tally:${i}` };
+const GALA_TTL = 60 * 60 * 24 * 30, GALA_N = 14;
 async function prob(c, req, b, now) {
   const me = keyOf(b.name), name = clean(b.name, 40);
   if (me) await redis(c, ["HSET", MP.seen, me, JSON.stringify({ name, t: now })]);
@@ -197,7 +198,10 @@ async function prob(c, req, b, now) {
     }
     if (b.action === "vote" && s && s.id === b.id && s.phase === "vote") {
       const t = clean(b.target, 40);
-      if (t) { await redis(c, ["HSET", MP.votes(s.id), me, JSON.stringify({ name, t })]); await redis(c, ["EXPIRE", MP.votes(s.id), TTL]); }
+      if (t) {
+        await redis(c, ["HSET", MP.votes(s.id), me, JSON.stringify({ name, t })]); await redis(c, ["EXPIRE", MP.votes(s.id), TTL]);
+        if (s.idx >= 0 && s.idx < GALA_N) { await redis(c, ["HSET", MP.tally(s.idx), me, t]); await redis(c, ["EXPIRE", MP.tally(s.idx), GALA_TTL]); }
+      }
     }
     if (b.action === "show" && s && s.id === b.id) { s.phase = "result"; await redis(c, ["SET", MP.state, JSON.stringify(s), "EX", TTL]); }
     if (b.action === "lobby" && s) { s.phase = "lobby"; await redis(c, ["SET", MP.state, JSON.stringify(s), "EX", TTL]); }
@@ -211,13 +215,23 @@ async function prob(c, req, b, now) {
     out.voted = votes.map(v => v.name);
     const mine = votes.find(v => keyOf(v.name) === me);
     out.myVote = mine ? mine.t : "";
-    if (s.phase === "result") {
-      const cnt = {};
-      for (const v of votes) cnt[v.t] = (cnt[v.t] || 0) + 1;
-      out.results = Object.entries(cnt).map(([n, v]) => ({ n, v })).sort((a, b) => b.v - a.v || a.n.localeCompare(b.n, "ca"));
-    }
   }
   return out;
+}
+
+// ---------- Premis RC: recompte secret per a la gala (?g=gala) ----------
+async function gala(c, req, b) {
+  if (req.method === "POST" && b.action === "wipe") {
+    for (let i = 0; i < GALA_N; i++) await redis(c, ["DEL", MP.tally(i)]);
+  }
+  const tally = [];
+  for (let i = 0; i < GALA_N; i++) {
+    const h = hash(await redis(c, ["HGETALL", MP.tally(i)]));
+    const cnt = {};
+    for (const t of Object.values(h)) cnt[t] = (cnt[t] || 0) + 1;
+    tally.push({ voters: Object.keys(h).length, cnt });
+  }
+  return { ok: true, tally };
 }
 
 module.exports = async (req, res) => {
@@ -228,12 +242,12 @@ module.exports = async (req, res) => {
   try {
     const q = new URL(req.url, "http://x").searchParams;
     const g = (req.query && req.query.g) || q.get("g");
-    if (g === "front" || g === "prob") {
+    if (g === "front" || g === "prob" || g === "gala") {
       let b = req.method === "POST" ? req.body : null;
       if (typeof b === "string") b = parse(b) || {};
       b = b || {};
       if (req.method === "GET") b.name = (req.query && req.query.name) || q.get("name") || "";
-      const out = g === "front" ? await front(c, req, b) : await prob(c, req, b, now);
+      const out = g === "front" ? await front(c, req, b) : g === "gala" ? await gala(c, req, b) : await prob(c, req, b, now);
       return res.status(out.ok ? 200 : 403).json(out);
     }
     if (req.method === "GET") {

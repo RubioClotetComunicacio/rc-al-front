@@ -99,6 +99,23 @@ border:3px solid var(--line);border-radius:22px;padding:24px 24px;min-height:130
 .game>span{grid-row:1/3;grid-column:2;font-family:"Archivo Black";font-size:40px}
 .g1{background:var(--paper)}
 .g3{background:#7fd6c2}
+.ov.gala{background:radial-gradient(circle at 50% 0,#3a2a00,#0d0b06 70%);color:#f7d46b;text-align:center}
+.gala .gt{font-family:"Archivo Black";font-weight:400;font-size:clamp(38px,9vw,92px);line-height:1;margin:6px 0 10px;color:#ffe08a;text-shadow:0 4px 0 #6b4c00}
+.gala .gs{font-size:clamp(18px,3.6vw,30px);font-weight:700;color:#f3e3b5;opacity:.9}
+.gala .gk{font-size:14px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;opacity:.75}
+.gala .gw{font-family:"Archivo Black";font-weight:400;font-size:clamp(52px,14vw,150px);line-height:1;color:#fff;margin:10px 0;text-shadow:0 0 30px #f7c331}
+.gala .gw .av{font-size:.5em}
+.gala .noms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;width:100%;max-width:900px;margin:18px auto}
+.gala .noms div{border:3px solid #f7d46b;border-radius:20px;padding:20px 12px;font-family:"Archivo Black";font-size:clamp(26px,5vw,42px);color:#fff}
+.gala .gb{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
+.gala .gb button{border:0;border-radius:999px;padding:16px 26px;min-height:56px;font-weight:800;font-size:20px;background:#f7c331;color:#1a1200}
+.gala .gb button.ghost{background:transparent;color:#f7d46b;border:2px solid #f7d46b;font-size:16px;min-height:46px;padding:10px 18px}
+.gala .env{font-size:clamp(90px,24vw,200px);display:inline-block;animation:shake .12s infinite}
+@keyframes shake{0%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(6deg) scale(1.06)}100%{transform:rotate(-6deg) scale(1)}}
+.gala .gc{font-family:"Archivo Black";font-size:clamp(110px,30vw,260px);line-height:1;color:#fff}
+.gala table{width:100%;max-width:900px;margin:14px auto;border-collapse:collapse;text-align:left;color:#f3e3b5;font-size:15px}
+.gala td,.gala th{padding:8px;border-bottom:1px solid rgba(247,212,107,.25);vertical-align:top}
+.gala .warn{color:#ff9b7a}
 .mbar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;margin:6px 0}
 .mbar i{display:block;height:22px;border-radius:999px;background:var(--pass);min-width:6px;transition:width .6s}
 .mbar.top i{background:var(--red)}.mbar b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mbar span{font-family:"Archivo Black"}
@@ -254,9 +271,10 @@ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-
   <div class="how"><b>Com es juga</b><ol>
     <li>Tothom toca «Jugar» i posa el seu nom. Una persona porta el control i també vota.</li>
     <li>El control llança una frase. Cadascú vota un company al seu mòbil; els vots són secrets.</li>
-    <li>El control ensenya el resultat a tothom i… que s'expliqui el més votat!</li></ol></div>
+    <li>El control tanca la votació. El resultat és secret… de moment 🤫</li></ol></div>
 </main>
 <section class="ov" id="mPlay" aria-live="polite"></section>
+<section class="ov gala" id="galaV" aria-live="polite"></section>
 
 <main class="wrap" id="qui" hidden>
   <a class="back" href="#">← Inici</a>
@@ -727,7 +745,10 @@ function draw(){
 $("#qGo").onclick=qEnter;
 
 /* ---------- Qui és més probable que…? ---------- */
-const PH=["arribi tard al seu propi casament","sobrevisqui en una illa deserta","es faci viral a TikTok","acabi cantant al karaoke aquesta nit","perdi el mòbil aquesta nit","es converteixi en jefe","marxi a viure en una caravana","rigui en el moment menys adequat","enviï un missatge al grup equivocat","tingui 20 pestanyes obertes ara mateix","guanyi un concurs de la tele","adopti cinc gats","faci un discurs emocionant","sigui l'últim a marxar del sopar","munti el seu propi negoci"];
+/* Cada frase és, en secret, una categoria dels Premis RC (mateix ordre que AW). L'última és l'MVP. */
+const PH=["enviï un àudio de més de 3 minuts","contesti un WhatsApp de feina a les 11 de la nit","sobrevisqui a un apocalipsi zombi a l'oficina","arribi tard al seu propi casament","es mengi el tàper d'un altre de la nevera","acabi cantant al karaoke aquesta nit","tingui 20 pestanyes obertes ara mateix","enviï un missatge al grup equivocat","rigui en el moment menys adequat","sigui l'últim a marxar del sopar","es converteixi en jefe","perdi el mòbil aquesta nit","es faci viral a TikTok","salvi un projecte a l'últim minut"];
+const AW=["Premi Àudio Infinit","Premi Sempre Connectat","Premi Supervivent Zombi","Premi Cinc Minutets Més","Premi Lladre de la Nevera","Premi Veu del Karaoke","Premi Multitasca Extrema","Premi Grup Equivocat","Premi Riure Inoportú","Premi Tancar el Local","Premi Futur Jefe","Premi On és el meu mòbil?","Premi Estrella de TikTok","MVP de l'any"];
+const AWARDEES=TEAM.filter(n=>n!=="Claudi");
 const MPI="/api/live?g=prob",M=$("#mPlay");
 let MJ=null,mkey="",mpoll=0,mbusy=false;
 async function mapi(body){
@@ -779,22 +800,21 @@ function mDraw(){
     const rs=$("#mRst");if(rs)rs.onclick=()=>{if(rs.dataset.ok)mAct({action:"reset"});else{rs.dataset.ok=1;rs.textContent="Segur? Toca per confirmar"}};
   }else if(ph==="vote"){
     if(!prev.startsWith("vote|"+s.id)){beep(880,.2);buzz([80,60,80])}
-    const cands=[...new Set([...TEAM,...(MJ.online||[])])].sort((a,b)=>a.localeCompare(b,"ca"));
+    const cands=[...AWARDEES].sort((a,b)=>a.localeCompare(b,"ca"));
     M.innerHTML=mtop()+`<div class="qcard"><div style="width:100%;max-width:720px">
       <div class="lead">Qui és més probable que…</div><div class="ans pop" style="font-size:clamp(28px,7vw,48px)">${esc(s.text)}?</div>
       <div class="cands" style="margin-top:18px">${cands.map(n=>`<button class="${MJ.myVote===n?"sel":""}" data-t="${esc(n)}">${av(n)}${esc(n)}</button>`).join("")}</div>
       <p class="lead" style="margin-top:14px">${MJ.myVote?"Has votat "+esc(MJ.myVote)+" (pots canviar-ho) · ":""}<span id="mc">${mCount()}</span></p>
-      ${ctrl(`<button id="mShow">Ensenyar el resultat</button>`)}</div></div>`;
+      ${ctrl(`<button id="mShow">Tancar la votació</button>`)}</div></div>`;
     M.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{buzz(30);mAct({action:"vote",id:s.id,target:b.dataset.t})});
     const sh=$("#mShow");if(sh)sh.onclick=()=>{const miss=(MJ.online||[]).filter(n=>!(MJ.voted||[]).includes(n)).length;if(miss&&!sh.dataset.ok){sh.dataset.ok=1;sh.textContent=`Falten ${miss} ${miss===1?"vot":"vots"} · Ensenyar igualment`;return}mAct({action:"show",id:s.id})};
   }else{
-    const R=MJ.results||[],mx=R.length?R[0].v:0,tops=R.filter(r=>r.v===mx);
-    if(!prev.startsWith("result|"+s.id)){beep(660,.09);setTimeout(()=>beep(990,.2),90);if(tops.some(r=>r.n===me)){buzz(150)}else if(R.length)confetti()}
+    if(!prev.startsWith("result|"+s.id)){beep(523,.12);setTimeout(()=>beep(392,.25),130);buzz(80)}
     M.innerHTML=mtop()+`<div class="qcard"><div style="width:100%;max-width:640px">
       <div class="lead">Qui és més probable que ${esc(s.text)}?</div>
-      <div class="who pop" style="margin:10px 0">${R.length?tops.map(r=>av(r.n)+esc(r.n)).join(" i "):"Ningú ha votat!"}</div>
-      ${R.length?`<p class="lead">${tops.length>1?"Empat amb":"Amb"} ${mx} ${mx===1?"vot":"vots"}${tops.some(r=>r.n===me)?" · Ets tu! Explica't 😅":""}</p>`:""}
-      <div style="margin-top:14px">${R.map(r=>`<div class="mbar${r.v===mx?" top":""}"><b>${av(r.n)}${esc(r.n)}</b><i style="width:${Math.round(r.v/mx*100)}%"></i><span>${r.v}</span></div>`).join("")}</div>
+      <div class="who pop" style="margin:14px 0">🤫</div>
+      <div class="ans" style="font-size:clamp(26px,7vw,40px)">Vots tancats i guardats</div>
+      <p class="lead" style="margin-top:10px">${MJ.votes||0} ${MJ.votes===1?"vot":"vots"}. El resultat és secret… de moment. Ja ho descobrireu 😏</p>
       ${ctrl(`<button id="mNext">Una altra frase</button>`)}</div></div>`;
     const nx=$("#mNext");if(nx)nx.onclick=()=>{fxStop();mAct({action:"lobby"})};
   }
@@ -806,6 +826,106 @@ const mOnline=()=>`<b>Connectats (${(MJ.online||[]).length}):</b> ${(MJ.online||
 const mCount=()=>{const miss=(MJ.online||[]).filter(n=>!(MJ.voted||[]).includes(n));return `${MJ.votes||0} ${MJ.votes===1?"vot":"vots"}`+(miss.length&&miss.length<=8?` · falten ${miss.join(", ")}`:"")};
 $("#mGo").onclick=mEnter;
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&M.classList.contains("on")&&me)mRefresh()});
+
+/* ---------- Premis RC 2026: mode gala (enllaç #gala, no surt enlloc) ---------- */
+const GV=$("#galaV"),GAPI="/api/live?g=gala";
+let GS=store.get("rc.gala",null),gTimer=0;
+const ghash=t=>{let h=7;for(const c of String(t))h=(h*33+c.codePointAt(0))>>>0;return h};
+function hungarian(a){ // a: matriu quadrada de costos; retorna fila→columna amb cost mínim
+  const n=a.length,u=Array(n+1).fill(0),v=Array(n+1).fill(0),p=Array(n+1).fill(0),way=Array(n+1).fill(0);
+  for(let i=1;i<=n;i++){p[0]=i;let j0=0;const mv=Array(n+1).fill(Infinity),used=Array(n+1).fill(false);
+    do{used[j0]=true;const i0=p[j0];let d=Infinity,j1=0;
+      for(let j=1;j<=n;j++)if(!used[j]){const cur=a[i0-1][j-1]-u[i0]-v[j];if(cur<mv[j]){mv[j]=cur;way[j]=j0}if(mv[j]<d){d=mv[j];j1=j}}
+      for(let j=0;j<=n;j++){if(used[j]){u[p[j]]+=d;v[j]-=d}else mv[j]-=d}j0=j1}while(p[j0]!==0);
+    do{const j1=way[j0];p[j0]=p[j1];j0=j1}while(j0)}
+  const r=Array(n);for(let j=1;j<=n;j++)if(p[j])r[p[j]-1]=j-1;return r;
+}
+function galaCompute(tally){
+  const P=AWARDEES,N=P.length,C=AW.length-1; // C categories normals (13) + MVP
+  const w=(c,p)=>(tally[c]&&tally[c].cnt[P[p]])||0;
+  // tantes categories com persones: si en sobren o en falten, s'ajusta amb files/columnes buides
+  const n=Math.max(N,C),cost=[];
+  for(let c=0;c<n;c++){cost.push([]);for(let p=0;p<n;p++){const vv=c<C&&p<N?w(c,p):0;const share=c<C&&p<N&&tally[c]&&tally[c].voters?vv/tally[c].voters:0;cost[c].push(-(vv*1000+share*100)-(ghash(c+"|"+p)%7)/100)}}
+  const as=hungarian(cost),cats=[];
+  for(let c=0;c<C;c++){
+    const win=as[c]<N?P[as[c]]:null;
+    const rank=P.map((n,p)=>({n,v:w(c,p)})).sort((a,b)=>b.v-a.v||ghash(c+a.n)-ghash(c+b.n));
+    let noms=rank.slice(0,3).map(x=>x.n);if(win&&!noms.includes(win))noms[2]=win;
+    noms.sort((a,b)=>ghash("o"+c+a)-ghash("o"+c+b));
+    cats.push({c,title:AW[c],q:PH[c],win,noms,votes:rank.slice(0,5),winVotes:win?w(c,P.indexOf(win)):0,voters:tally[c]?tally[c].voters:0});
+  }
+  const mr=P.map((n,p)=>({n,v:w(C,p)})).sort((a,b)=>b.v-a.v||ghash("mvp"+a.n)-ghash("mvp"+b.n));
+  let mn=mr.slice(0,3).map(x=>x.n).sort((a,b)=>ghash("om"+a)-ghash("om"+b));
+  cats.push({c:C,title:AW[C],q:PH[C],win:mr[0].n,noms:mn,votes:mr.slice(0,5),winVotes:mr[0].v,voters:tally[C]?tally[C].voters:0,mvp:true});
+  return {cats,at:Date.now()};
+}
+function drum(ms){const end=Date.now()+ms;const t=setInterval(()=>{if(Date.now()>end){clearInterval(t);beep(1400,.5,"square",.15);beep(180,.6,"triangle",.4);return}beep(80+Math.random()*40,.05,"triangle",.5)},55)}
+function gSave(){store.set("rc.gala",GS)}
+async function galaOpen(){
+  GV.className="ov gala on";clearInterval(gTimer);
+  if(!GS||!GS.data){GV.innerHTML=`<div class="qcard"><div class="gs">Carregant els vots…</div></div>`;await galaLoad();return}
+  galaDraw();
+}
+async function galaLoad(){
+  try{const r=await fetch(GAPI,{cache:"no-store"}),j=await r.json();if(!j.ok)throw 0;GS={data:galaCompute(j.tally),tally:j.tally,i:-1,step:0};gSave();galaDraw()}
+  catch(e){GV.innerHTML=`<div class="qcard"><div class="gs">No s'han pogut carregar els vots. ${esc(offline().replace("El «Qui és qui?»","La gala"))}</div><div class="gb"><button data-g="retry">Tornar-ho a provar</button><button class="ghost" data-g="close">Sortir</button></div></div>`}
+}
+function galaDraw(){
+  clearInterval(gTimer);
+  const D=GS.data,cats=D.cats,L=cats.length,i=GS.i,st=GS.step;
+  const nav=`<div class="gb"><button class="ghost" data-g="back">← Enrere</button><button class="ghost" data-g="home">Portada de la gala</button></div>`;
+  if(i<0){
+    const total=GS.tally?Math.max(...GS.tally.map(t=>t.voters)):0;
+    GV.innerHTML=`<div class="qcard"><div style="width:100%">
+      <div class="gk">RubioClotet presenta</div><div class="gt">Premis RC 2026</div>
+      <div class="gs">${L-1} premis i l'MVP de l'any · ha votat fins a ${total} ${total===1?"persona":"persones"}</div>
+      <div class="gb"><button data-g="start">Començar la gala</button></div>
+      <div class="gb"><button class="ghost" data-g="list">📋 Llista per al presentador</button><button class="ghost" data-g="reload">↻ Recomptar els vots</button><button class="ghost" data-g="wipe">Esborrar tots els vots</button><button class="ghost" data-g="close">Sortir</button></div>
+      <div id="gList"></div></div></div>`;
+    return;
+  }
+  if(i>=L){
+    GV.innerHTML=`<div class="qcard"><div style="width:100%"><div class="gt">Gràcies!</div><div class="gs">Aquests han estat els Premis RC 2026</div>
+      <table>${cats.map(c=>`<tr><td>${esc(c.title)}</td><td><b>${av(c.win)}${esc(c.win||"—")}</b></td></tr>`).join("")}</table>${nav}</div></div>`;
+    confetti();return;
+  }
+  const c=cats[i],head=`<div class="gk">${c.mvp?"El premi seriós":`Premi ${i+1} de ${L-1}`}</div><div class="gt">${esc(c.title)}</div>`;
+  const q=`<div class="gs">A qui és més probable que ${esc(c.q)}?</div>`;
+  if(st===0)GV.innerHTML=`<div class="qcard"><div style="width:100%">${head}${c.mvp?`<div class="gs">El reconeixement més seriós de la nit</div>`:q}<div class="gb"><button data-g="next">Veure els nominats</button></div>${nav}</div></div>`;
+  else if(st===1)GV.innerHTML=`<div class="qcard"><div style="width:100%">${head}<div class="gk" style="margin-top:8px">Els nominats són…</div>
+      <div class="noms">${c.noms.map(n=>`<div class="pop">${av(n)}${esc(n)}</div>`).join("")}</div>
+      <div class="gb"><button data-g="next">🥁 I el premi és per a…</button></div>${nav}</div></div>`;
+  else if(st===2){GV.innerHTML=`<div class="qcard"><div style="width:100%">${head}<div class="env">✉️</div><div class="gs">Obrint el sobre…</div></div></div>`;
+    drum(3000);gTimer=setTimeout(()=>{GS.step=3;gSave();galaDraw()},3100);}
+  else if(st===3){GV.innerHTML=`<div class="qcard"><div style="width:100%">${head}<div class="gk">El premi és per a…</div><div class="gw pop">${av(c.win)}${esc(c.win||"—")}</div>
+      <div class="gs">${c.mvp?"Moltes felicitats! 🏆":"Que pugi a recollir el premi i faci el seu discurs! 🎤"}</div>
+      <div class="gb"><button data-g="speech">🎤 Discurs (15 s)</button><button data-g="skip">${i+1<L?"Següent premi":"Final de la gala"}</button></div>${nav}</div></div>`;
+    confetti();beep(523,.15);setTimeout(()=>beep(659,.15),160);setTimeout(()=>beep(784,.15),320);setTimeout(()=>beep(1047,.5),480);}
+  else{let n=15;const tick=()=>{const el=$("#gC");if(!el)return clearInterval(gTimer);el.textContent=n;if(n<=3&&n>0)beep(900,.08);if(n<=0){clearInterval(gTimer);el.textContent="👏";$("#gM").textContent="Aplaudiments!";beep(523,.2);setTimeout(()=>beep(784,.4),200)}n--};
+    GV.innerHTML=`<div class="qcard"><div style="width:100%"><div class="gk">Discurs d'agraïment de</div><div class="gs" style="font-size:clamp(26px,6vw,48px);color:#fff">${av(c.win)}${esc(c.win)}</div>
+      <div class="gc" id="gC">15</div><div class="gs" id="gM">Ben dramàtic, com als Oscars 😭</div>
+      <div class="gb"><button data-g="skip">${i+1<L?"Següent premi":"Final de la gala"}</button></div>${nav}</div></div>`;
+    tick();gTimer=setInterval(tick,1000);}
+}
+function galaList(){
+  const el=$("#gList");if(!el)return;if(el.innerHTML){el.innerHTML="";return}
+  el.innerHTML=`<p class="gs" style="font-size:15px;margin-top:16px">Només per al presentador. Cada persona guanya un sol premi (l'MVP va a part); per això, de vegades el guanyador no és el més votat d'aquella categoria.</p>
+  <table><tr><th>Premi</th><th>Guanyador</th><th>Nominats</th><th>Vots (top 5)</th></tr>${GS.data.cats.map(c=>`<tr><td>${esc(c.title)}<br><small>${esc(c.q)}</small></td><td><b>${esc(c.win||"—")}</b></td><td>${c.noms.map(esc).join(", ")}</td><td>${c.voters?c.votes.filter(v=>v.v).map(v=>esc(v.n)+" "+v.v).join(", "):`<span class="warn">Encara no s'ha votat</span>`}</td></tr>`).join("")}</table>`;
+}
+GV.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const a=b.dataset.g;
+  if(a==="close"){clearInterval(gTimer);GV.className="ov gala";GV.innerHTML="";fxStop();if(location.hash==="#gala")location.hash="";return}
+  if(a==="retry"||a==="reload"){GS=null;galaOpen();return}
+  if(a==="list")return galaList();
+  if(a==="wipe"){if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Segur? S'esborren tots els vots dels premis";return}
+    fetch(GAPI,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"wipe"})}).finally(()=>{GS=null;galaOpen()});return}
+  fxStop();
+  if(a==="start"){GS.i=0;GS.step=0}
+  else if(a==="next")GS.step++;
+  else if(a==="speech")GS.step=4;
+  else if(a==="skip"){GS.i++;GS.step=0}
+  else if(a==="home"){GS.i=-1;GS.step=0}
+  else if(a==="back"){if(GS.step===3||GS.step===4)GS.step=1;else if(GS.step>0)GS.step--;else if(GS.i>=GS.data.cats.length)GS.i=GS.data.cats.length-1,GS.step=3;else if(GS.i>0){GS.i--;GS.step=3}else GS.i=-1}
+  gSave();galaDraw()});
 
 /* inici i les dues pantalles */
 let homeT=0;
@@ -820,6 +940,7 @@ function route(){
   const h=location.hash.slice(1),v=h==="front"?"menu":h==="qui-es-qui"?"qui":h==="mes-probable"?"prob":"home";
   clearInterval(homeT);if(v==="home"){homeLive();homeT=setInterval(homeLive,8000)}
   for(const id of ["home","menu","qui","prob"])$("#"+id).hidden=id!==v;
+  if(h==="gala")galaOpen();
   scrollTo(0,0);
 }
 addEventListener("hashchange",route);route();
