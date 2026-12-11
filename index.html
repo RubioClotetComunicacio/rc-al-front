@@ -745,9 +745,10 @@ function draw(){
 $("#qGo").onclick=qEnter;
 
 /* ---------- Qui és més probable que…? ---------- */
-/* Cada frase és, en secret, una categoria dels Premis RC (mateix ordre que AW). L'última és l'MVP. */
-const PH=["et robi el metxero","enviï un àudio de més de 3 minuts","contesti un WhatsApp de feina a les 11 de la nit amb el mòbil a l'1%","arribi tard al seu propi casament","es mengi el tàper d'un altre de la nevera","acabi cantant al karaoke aquesta nit","tingui 20 pestanyes obertes ara mateix","perdi el mòbil aquesta nit","sobrevisqui a un apocalipsi zombi a l'oficina","rigui en el moment menys adequat","sigui l'últim a marxar del sopar (i el primer a tenir ressaca)","es converteixi en jefe","es faci viral a TikTok","salvi un projecte a l'últim minut"];
-const AW=["🔥 Un metxero amb llumetes de colors", "📢 Un megàfon de joguina", "🪫 Una pila de petaca gastada", "⏰ Un rellotge de plàstic de la fira", "🔒 Un cadenat per a la nevera", "🎤 Un micròfon que distorsiona la veu", "📡 Una diadema amb antenes", "📞 Un telèfon de joguina amb cordó", "🔫 Una pistola d'aigua", "💨 Un coixí de pets", "😎 Unes ulleres de sol amb forma de cor", "👑 Una corona de plàstic daurada", "💡 Un anell de llum de 3 €", "🏆 MVP de l'any"];
+/* Cada frase és, en secret, una categoria dels Premis RC: pregunta (PH), premi (AW) i guanyador decidit per l'organització (AWW). */
+const PH=["et robi el metxero", "contesti un correu a les 6 del matí", "acabi cantant al karaoke aquesta nit", "arribi tard al seu propi casament i en culpi els convidats", "perdi el mòbil aquesta nit (o en qualsevol moment)", "demà a les 6 del matí estigui d'excursió a cavall pels fiords noruecs", "li ratllin el cotxe al barri perillós de l'oficina", "ens faci agafar una hipotèrmia a l'oficina per deixar la porta oberta", "tothom es pensi que és de Vic de tota la vida", "la líï enmig d'un podcast", "no li diguin mai per anar a jugar a pàdel", "faci un zasca al seu fill d'un any", "canviï la seva nòvia per una IA"];
+const AW=["🔥 Un metxero", "🪫 Una pila", "🎤 Un micròfon que distorsiona la veu", "⏰ Un rellotge de plàstic de la fira", "📞 Un telèfon de joguina amb cordó", "☕ Una càpsula de cafè", "🖊️ Un retolador negre per pintar les ratllades del cotxe", "🧥 Una dessuadora", "🚬 Un cegarro", "🍾 Un tap de suro", "🎾 Una pilota de pàdel", "🫧 Un pot de bombolles", "🤖 Un val de subscripció vitalícia a Claude"];
+const AWW=["Rubio", "Humbi", "Maria", "Peixo", "Mònica", "Paula", "Clàudia", "Laia", "Ester", "Ingrid", "Serra", "Cris", "Ivan"];
 const AWARDEES=TEAM.filter(n=>n!=="Claudi");
 const MPI="/api/live?g=prob",M=$("#mPlay");
 let MJ=null,mkey="",mpoll=0,mbusy=false;
@@ -841,22 +842,14 @@ function hungarian(a){ // a: matriu quadrada de costos; retorna fila→columna a
   const r=Array(n);for(let j=1;j<=n;j++)if(p[j])r[p[j]-1]=j-1;return r;
 }
 function galaCompute(tally){
-  const P=AWARDEES,N=P.length,C=AW.length-1; // C categories normals (13) + MVP
-  const w=(c,p)=>(tally[c]&&tally[c].cnt[P[p]])||0;
-  // tantes categories com persones: si en sobren o en falten, s'ajusta amb files/columnes buides
-  const n=Math.max(N,C),cost=[];
-  for(let c=0;c<n;c++){cost.push([]);for(let p=0;p<n;p++){const vv=c<C&&p<N?w(c,p):0;const share=c<C&&p<N&&tally[c]&&tally[c].voters?vv/tally[c].voters:0;cost[c].push(-(vv*1000+share*100)-(ghash(c+"|"+p)%7)/100)}}
-  const as=hungarian(cost),cats=[];
-  for(let c=0;c<C;c++){
-    const win=as[c]<N?P[as[c]]:null;
-    const rank=P.map((n,p)=>({n,v:w(c,p)})).sort((a,b)=>b.v-a.v||ghash(c+a.n)-ghash(c+b.n));
-    let noms=rank.slice(0,3).map(x=>x.n);if(win&&!noms.includes(win))noms[2]=win;
-    noms.sort((a,b)=>ghash("o"+c+a)-ghash("o"+c+b));
-    cats.push({c,title:AW[c],q:PH[c],win,noms,votes:rank.slice(0,5),winVotes:win?w(c,P.indexOf(win)):0,voters:tally[c]?tally[c].voters:0});
+  // El guanyador de cada premi el decideix l'organització (AWW). Els vots només trien els altres dos nominats.
+  const P=AWARDEES,cats=[];
+  for(let c=0;c<AW.length;c++){
+    const w=n=>(tally[c]&&tally[c].cnt[n])||0,win=AWW[c];
+    const rank=P.map(n=>({n,v:w(n)})).sort((a,b)=>b.v-a.v||ghash(c+a.n)-ghash(c+b.n));
+    const noms=[win,...rank.filter(x=>x.n!==win).slice(0,2).map(x=>x.n)].sort((a,b)=>ghash("o"+c+a)-ghash("o"+c+b));
+    cats.push({c,title:AW[c],q:PH[c],win,noms,votes:rank.slice(0,5),voters:tally[c]?tally[c].voters:0});
   }
-  const mr=P.map((n,p)=>({n,v:w(C,p)})).sort((a,b)=>b.v-a.v||ghash("mvp"+a.n)-ghash("mvp"+b.n));
-  let mn=mr.slice(0,3).map(x=>x.n).sort((a,b)=>ghash("om"+a)-ghash("om"+b));
-  cats.push({c:C,title:AW[C],q:PH[C],win:mr[0].n,noms:mn,votes:mr.slice(0,5),winVotes:mr[0].v,voters:tally[C]?tally[C].voters:0,mvp:true});
   return {cats,at:Date.now()};
 }
 function drum(ms){const end=Date.now()+ms;const t=setInterval(()=>{if(Date.now()>end){clearInterval(t);beep(1400,.5,"square",.15);beep(180,.6,"triangle",.4);return}beep(80+Math.random()*40,.05,"triangle",.5)},55)}
@@ -878,7 +871,7 @@ function galaDraw(){
     const total=GS.tally?Math.max(...GS.tally.map(t=>t.voters)):0;
     GV.innerHTML=`<div class="qcard"><div style="width:100%">
       <div class="gk">RubioClotet presenta</div><div class="gt">Premis RC 2026</div>
-      <div class="gs">${L-1} premis i l'MVP de l'any · ha votat fins a ${total} ${total===1?"persona":"persones"}</div>
+      <div class="gs">${L} premis · ha votat fins a ${total} ${total===1?"persona":"persones"}</div>
       <div class="gb"><button data-g="start">Començar la gala</button></div>
       <div class="gb"><button class="ghost" data-g="list">📋 Llista per al presentador</button><button class="ghost" data-g="reload">↻ Recomptar els vots</button><button class="ghost" data-g="wipe">Esborrar tots els vots</button><button class="ghost" data-g="close">Sortir</button></div>
       <div id="gList"></div></div></div>`;
@@ -889,16 +882,16 @@ function galaDraw(){
       <table>${cats.map(c=>`<tr><td>${esc(c.title)}</td><td><b>${av(c.win)}${esc(c.win||"—")}</b></td></tr>`).join("")}</table>${nav}</div></div>`;
     confetti();return;
   }
-  const c=cats[i],head=`<div class="gk">${c.mvp?"El premi seriós":`Premi ${i+1} de ${L-1} · el premi és…`}</div><div class="gt">${esc(c.title)}</div>`;
+  const c=cats[i],head=`<div class="gk">${`Premi ${i+1} de ${L} · el premi és…`}</div><div class="gt">${esc(c.title)}</div>`;
   const q=`<div class="gs">A qui és més probable que ${esc(c.q)}?</div>`;
-  if(st===0)GV.innerHTML=`<div class="qcard"><div style="width:100%">${head}${c.mvp?`<div class="gs">El reconeixement més seriós de la nit</div>`:q}<div class="gb"><button data-g="next">Veure els nominats</button></div>${nav}</div></div>`;
+  if(st===0)GV.innerHTML=`<div class="qcard"><div style="width:100%">${head}${q}<div class="gb"><button data-g="next">Veure els nominats</button></div>${nav}</div></div>`;
   else if(st===1)GV.innerHTML=`<div class="qcard"><div style="width:100%">${head}<div class="gk" style="margin-top:8px">Els nominats són…</div>
       <div class="noms">${c.noms.map(n=>`<div class="pop">${av(n)}${esc(n)}</div>`).join("")}</div>
       <div class="gb"><button data-g="next">🥁 I el premi és per a…</button></div>${nav}</div></div>`;
   else if(st===2){GV.innerHTML=`<div class="qcard"><div style="width:100%">${head}<div class="env">✉️</div><div class="gs">Obrint el sobre…</div></div></div>`;
     drum(3000);gTimer=setTimeout(()=>{GS.step=3;gSave();galaDraw()},3100);}
   else if(st===3){GV.innerHTML=`<div class="qcard"><div style="width:100%">${head}<div class="gk">El premi és per a…</div><div class="gw pop">${av(c.win)}${esc(c.win||"—")}</div>
-      <div class="gs">${c.mvp?"Moltes felicitats! 🏆":"Que pugi a recollir el premi i faci el seu discurs! 🎤"}</div>
+      <div class="gs">Que pugi a recollir el premi i faci el seu discurs! 🎤</div>
       <div class="gb"><button data-g="speech">🎤 Discurs (15 s)</button><button data-g="skip">${i+1<L?"Següent premi":"Final de la gala"}</button></div>${nav}</div></div>`;
     confetti();beep(523,.15);setTimeout(()=>beep(659,.15),160);setTimeout(()=>beep(784,.15),320);setTimeout(()=>beep(1047,.5),480);}
   else{let n=15;const tick=()=>{const el=$("#gC");if(!el)return clearInterval(gTimer);el.textContent=n;if(n<=3&&n>0)beep(900,.08);if(n<=0){clearInterval(gTimer);el.textContent="👏";$("#gM").textContent="Aplaudiments!";beep(523,.2);setTimeout(()=>beep(784,.4),200)}n--};
@@ -909,7 +902,7 @@ function galaDraw(){
 }
 function galaList(){
   const el=$("#gList");if(!el)return;if(el.innerHTML){el.innerHTML="";return}
-  el.innerHTML=`<p class="gs" style="font-size:15px;margin-top:16px">Només per al presentador. Cada persona guanya un sol premi (l'MVP va a part); per això, de vegades el guanyador no és el més votat d'aquella categoria.</p>
+  el.innerHTML=`<p class="gs" style="font-size:15px;margin-top:16px">Només per al presentador. Els guanyadors són els que heu decidit vosaltres; els vots només serveixen per triar els altres dos nominats de cada premi.</p>
   <table><tr><th>Premi</th><th>Guanyador</th><th>Nominats</th><th>Vots (top 5)</th></tr>${GS.data.cats.map(c=>`<tr><td>${esc(c.title)}<br><small>${esc(c.q)}</small></td><td><b>${esc(c.win||"—")}</b></td><td>${c.noms.map(esc).join(", ")}</td><td>${c.voters?c.votes.filter(v=>v.v).map(v=>esc(v.n)+" "+v.v).join(", "):`<span class="warn">Encara no s'ha votat</span>`}</td></tr>`).join("")}</table>`;
 }
 GV.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const a=b.dataset.g;

@@ -178,7 +178,7 @@ async function front(c, req, b) {
 
 // ---------- Qui és més probable que…? (?g=prob) ----------
 const MP = { state: "mp:state", votes: id => `mp:votes:${id}`, host: "mp:host", seen: "mp:seen", used: "mp:used", tally: i => `mp:tally:${i}` };
-const GALA_TTL = 60 * 60 * 24 * 30, GALA_N = 14;
+const GALA_TTL = 60 * 60 * 24 * 30, GALA_N = 13;
 async function prob(c, req, b, now) {
   const me = keyOf(b.name), name = clean(b.name, 40);
   if (me) await redis(c, ["HSET", MP.seen, me, JSON.stringify({ name, t: now })]);
